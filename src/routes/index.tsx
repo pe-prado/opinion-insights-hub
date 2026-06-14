@@ -34,13 +34,16 @@ type Researcher = {
 };
 
 type FeedItem = {
+  id: number;
   kind: "warning" | "success" | "info" | "danger";
   label: string;
   message: string;
   time: string;
+  quotaIndex: number;
+  decision?: "approved" | "rejected";
 };
 
-const quotas: Quota[] = [
+const initialQuotas: Quota[] = [
   { label: "Idade · 16–24 anos", group: "Idade", current: 184, target: 250, tone: "primary" },
   { label: "Idade · 25–34 anos", group: "Idade", current: 342, target: 400, tone: "primary" },
   { label: "Idade · 35–59 anos", group: "Idade", current: 268, target: 500, tone: "warning" },
@@ -57,30 +60,10 @@ const researchers: Researcher[] = [
 ];
 
 const initialFeed: FeedItem[] = [
-  {
-    kind: "warning",
-    label: "Alerta de Consistência",
-    message: "Entrevista #9421 com duração atípica (1m 15s). Suspeita de speeding.",
-    time: "agora",
-  },
-  {
-    kind: "success",
-    label: "Resposta Verificada",
-    message: "Entrevista #9420 com geolocalização validada. Metadados consistentes.",
-    time: "há 4 min",
-  },
-  {
-    kind: "danger",
-    label: "Inconsistência Crítica",
-    message: "Entrevista #9418 com salto lógico no bloco de renda familiar.",
-    time: "há 8 min",
-  },
-  {
-    kind: "info",
-    label: "Nova Entrada",
-    message: "Entrevista #9417 concluída por Ana Costa — aguardando revisão.",
-    time: "há 12 min",
-  },
+  { id: 1, kind: "warning", label: "Alerta de Consistência", message: "Entrevista #9421 com duração atípica (1m 15s). Suspeita de speeding.", time: "agora", quotaIndex: 0 },
+  { id: 2, kind: "success", label: "Resposta Verificada", message: "Entrevista #9420 com geolocalização validada. Metadados consistentes.", time: "há 4 min", quotaIndex: 3 },
+  { id: 3, kind: "danger", label: "Inconsistência Crítica", message: "Entrevista #9418 com salto lógico no bloco de renda familiar.", time: "há 8 min", quotaIndex: 2 },
+  { id: 4, kind: "info", label: "Nova Entrada", message: "Entrevista #9417 concluída por Ana Costa — aguardando revisão.", time: "há 12 min", quotaIndex: 1 },
 ];
 
 const toneBg: Record<Quota["tone"], string> = {
@@ -104,15 +87,17 @@ const statusTone: Record<Researcher["status"], string> = {
 };
 
 function OperationsDashboard() {
+  const [quotas, setQuotas] = useState<Quota[]>(initialQuotas);
+  const [feed, setFeed] = useState<FeedItem[]>(initialFeed);
+  const [flashIndex, setFlashIndex] = useState<number | null>(null);
+
   const totalCurrent = quotas.reduce((s, q) => s + q.current, 0);
   const totalTarget = quotas.reduce((s, q) => s + q.target, 0);
   const totalPct = ((totalCurrent / totalTarget) * 100).toFixed(1);
 
-  const [feed, setFeed] = useState<FeedItem[]>(initialFeed);
-
   // Live feed simulation
   useEffect(() => {
-    const samples: FeedItem[] = [
+    const samples: Omit<FeedItem, "id" | "quotaIndex">[] = [
       { kind: "info", label: "Nova Entrada", message: "Entrevista concluída por Bruno Lima — Setor 042.", time: "agora" },
       { kind: "warning", label: "Alerta de Consistência", message: "Resposta contraditória detectada no bloco demográfico.", time: "agora" },
       { kind: "success", label: "Resposta Verificada", message: "Geofence validado para entrevista em Sorocaba.", time: "agora" },
@@ -120,10 +105,32 @@ function OperationsDashboard() {
     const id = setInterval(() => {
       const next = samples[Math.floor(Math.random() * samples.length)];
       const seq = 9422 + Math.floor(Math.random() * 80);
-      setFeed((prev) => [{ ...next, message: next.message.replace(/Entrevista( #\d+)?/, `Entrevista #${seq}`) }, ...prev].slice(0, 6));
+      const qIdx = Math.floor(Math.random() * initialQuotas.length);
+      setFeed((prev) => [
+        {
+          ...next,
+          id: Date.now(),
+          quotaIndex: qIdx,
+          message: next.message.replace(/Entrevista( #\d+)?/, `Entrevista #${seq}`),
+        },
+        ...prev,
+      ].slice(0, 6));
     }, 6000);
     return () => clearInterval(id);
   }, []);
+
+  const handleDecision = (item: FeedItem, decision: "approved" | "rejected") => {
+    setFeed((prev) => prev.map((f) => (f.id === item.id ? { ...f, decision } : f)));
+    if (decision === "rejected") {
+      setQuotas((prev) =>
+        prev.map((q, i) =>
+          i === item.quotaIndex ? { ...q, current: Math.max(0, q.current - 1) } : q,
+        ),
+      );
+      setFlashIndex(item.quotaIndex);
+      setTimeout(() => setFlashIndex(null), 900);
+    }
+  };
 
   return (
     <div className="flex min-h-screen flex-col bg-bg text-slate-900">
@@ -155,22 +162,29 @@ function OperationsDashboard() {
         <section>
           <SectionHeader title="Cotas Amostrais" trailing={`${totalPct}% Total`} />
           <div className="space-y-3">
-            {quotas.map((q) => {
+            {quotas.map((q, i) => {
               const pct = Math.min(100, Math.round((q.current / q.target) * 100));
+              const flashing = flashIndex === i;
               return (
                 <div
                   key={q.label}
-                  className="rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm"
+                  className={`rounded-2xl border bg-surface p-4 shadow-sm transition-colors duration-300 ${
+                    flashing ? "border-danger/40 bg-rose-50/60" : "border-slate-100"
+                  }`}
                 >
                   <div className="mb-2 flex items-end justify-between">
                     <span className="text-xs font-semibold">{q.label}</span>
-                    <span className="text-xs font-medium tabular-nums text-slate-400">
+                    <span
+                      className={`text-xs font-medium tabular-nums transition-colors ${
+                        flashing ? "text-danger" : "text-slate-400"
+                      }`}
+                    >
                       {q.current} / {q.target}
                     </span>
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
                     <div
-                      className={`h-full rounded-full ${toneBg[q.tone]} transition-all duration-700`}
+                      className={`h-full rounded-full ${toneBg[q.tone]} transition-[width] duration-700 ease-out`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -198,9 +212,7 @@ function OperationsDashboard() {
                 }`}
               >
                 <div className="col-span-2 flex items-center gap-3">
-                  <div
-                    className={`grid size-8 place-items-center rounded-lg text-[10px] font-bold ${avatarTone[r.tone]}`}
-                  >
+                  <div className={`grid size-8 place-items-center rounded-lg text-[10px] font-bold ${avatarTone[r.tone]}`}>
                     {r.initials}
                   </div>
                   <div className="min-w-0">
@@ -233,8 +245,13 @@ function OperationsDashboard() {
             }
           />
           <div className="space-y-3">
-            {feed.map((item, idx) => (
-              <FeedCard key={`${item.label}-${idx}`} item={item} />
+            {feed.map((item) => (
+              <FeedCard
+                key={item.id}
+                item={item}
+                quotaLabel={quotas[item.quotaIndex]?.label}
+                onDecision={handleDecision}
+              />
             ))}
           </div>
         </section>
@@ -275,7 +292,15 @@ function SectionHeader({ title, trailing }: { title: string; trailing?: React.Re
   );
 }
 
-function FeedCard({ item }: { item: FeedItem }) {
+function FeedCard({
+  item,
+  quotaLabel,
+  onDecision,
+}: {
+  item: FeedItem;
+  quotaLabel?: string;
+  onDecision: (item: FeedItem, decision: "approved" | "rejected") => void;
+}) {
   const styles = {
     warning: { wrap: "bg-orange-50 border-orange-100", label: "text-warning" },
     success: { wrap: "bg-surface border-slate-100 shadow-sm", label: "text-success" },
@@ -283,8 +308,14 @@ function FeedCard({ item }: { item: FeedItem }) {
     danger: { wrap: "bg-rose-50 border-rose-100", label: "text-danger" },
   }[item.kind];
 
+  const decided = item.decision;
+
   return (
-    <div className={`rounded-2xl border p-4 ${styles.wrap}`}>
+    <div
+      className={`rounded-2xl border p-4 transition-opacity ${styles.wrap} ${
+        decided ? "opacity-70" : ""
+      }`}
+    >
       <div className="mb-1 flex items-start justify-between gap-3">
         <span className={`text-[10px] font-bold uppercase tracking-wide ${styles.label}`}>
           {item.label}
@@ -292,6 +323,42 @@ function FeedCard({ item }: { item: FeedItem }) {
         <span className="text-[10px] tabular-nums text-slate-400">{item.time}</span>
       </div>
       <p className="text-xs font-medium leading-relaxed text-slate-700">{item.message}</p>
+
+      {quotaLabel && (
+        <p className="mt-2 text-[10px] font-medium text-slate-400">
+          Cota vinculada: <span className="text-slate-600">{quotaLabel}</span>
+        </p>
+      )}
+
+      {decided ? (
+        <div
+          className={`mt-3 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${
+            decided === "approved"
+              ? "bg-success/10 text-success"
+              : "bg-danger/10 text-danger"
+          }`}
+        >
+          <span className="size-1.5 rounded-full bg-current" />
+          {decided === "approved" ? "Aprovada" : "Rejeitada — cota -1"}
+        </div>
+      ) : (
+        <div className="mt-3 flex gap-2">
+          <button
+            type="button"
+            onClick={() => onDecision(item, "approved")}
+            className="flex-1 rounded-lg border border-success/30 bg-success/10 px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-success transition-colors hover:bg-success/20 active:scale-[0.98]"
+          >
+            Aprovar
+          </button>
+          <button
+            type="button"
+            onClick={() => onDecision(item, "rejected")}
+            className="flex-1 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-[11px] font-bold uppercase tracking-wide text-danger transition-colors hover:bg-danger/20 active:scale-[0.98]"
+          >
+            Rejeitar
+          </button>
+        </div>
+      )}
     </div>
   );
 }
