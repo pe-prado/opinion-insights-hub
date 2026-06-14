@@ -1,29 +1,312 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Your App" },
-      { name: "description", content: "Replace this with a one-sentence description of your app." },
-      { property: "og:title", content: "Your App" },
-      { property: "og:description", content: "Replace this with a one-sentence description of your app." },
+      { title: "Operações de Campo — Censo Nacional 2026" },
+      {
+        name: "description",
+        content:
+          "Dashboard de controle de cotas amostrais, produtividade de pesquisadores e alertas de consistência em tempo real.",
+      },
     ],
   }),
-  component: Index,
+  component: OperationsDashboard,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
+type Quota = {
+  label: string;
+  group: "Idade" | "Gênero" | "Região" | "Escolaridade";
+  current: number;
+  target: number;
+  tone: "primary" | "success" | "warning";
+};
+
+type Researcher = {
+  initials: string;
+  name: string;
+  city: string;
+  done: number;
+  avg: string;
+  status: "Ativo" | "Pausado" | "Offline";
+  tone: "indigo" | "emerald" | "orange" | "rose" | "violet";
+};
+
+type FeedItem = {
+  kind: "warning" | "success" | "info" | "danger";
+  label: string;
+  message: string;
+  time: string;
+};
+
+const quotas: Quota[] = [
+  { label: "Idade · 16–24 anos", group: "Idade", current: 184, target: 250, tone: "primary" },
+  { label: "Idade · 25–34 anos", group: "Idade", current: 342, target: 400, tone: "primary" },
+  { label: "Idade · 35–59 anos", group: "Idade", current: 268, target: 500, tone: "warning" },
+  { label: "Gênero · Feminino", group: "Gênero", current: 198, target: 250, tone: "success" },
+  { label: "Gênero · Masculino", group: "Gênero", current: 221, target: 250, tone: "success" },
+];
+
+const researchers: Researcher[] = [
+  { initials: "AC", name: "Ana Costa", city: "São Paulo · SP", done: 42, avg: "14m 22s", status: "Ativo", tone: "indigo" },
+  { initials: "BL", name: "Bruno Lima", city: "Campinas · SP", done: 38, avg: "12m 05s", status: "Ativo", tone: "emerald" },
+  { initials: "FP", name: "Felipe Prado", city: "Santos · SP", done: 29, avg: "18m 45s", status: "Pausado", tone: "orange" },
+  { initials: "MR", name: "Mariana Reis", city: "Sorocaba · SP", done: 35, avg: "13m 10s", status: "Ativo", tone: "violet" },
+  { initials: "JS", name: "Juliana Souza", city: "Guarulhos · SP", done: 21, avg: "21m 02s", status: "Offline", tone: "rose" },
+];
+
+const initialFeed: FeedItem[] = [
+  {
+    kind: "warning",
+    label: "Alerta de Consistência",
+    message: "Entrevista #9421 com duração atípica (1m 15s). Suspeita de speeding.",
+    time: "agora",
+  },
+  {
+    kind: "success",
+    label: "Resposta Verificada",
+    message: "Entrevista #9420 com geolocalização validada. Metadados consistentes.",
+    time: "há 4 min",
+  },
+  {
+    kind: "danger",
+    label: "Inconsistência Crítica",
+    message: "Entrevista #9418 com salto lógico no bloco de renda familiar.",
+    time: "há 8 min",
+  },
+  {
+    kind: "info",
+    label: "Nova Entrada",
+    message: "Entrevista #9417 concluída por Ana Costa — aguardando revisão.",
+    time: "há 12 min",
+  },
+];
+
+const toneBg: Record<Quota["tone"], string> = {
+  primary: "bg-primary",
+  success: "bg-success",
+  warning: "bg-warning",
+};
+
+const avatarTone: Record<Researcher["tone"], string> = {
+  indigo: "bg-indigo-500/10 text-indigo-600",
+  emerald: "bg-emerald-500/10 text-emerald-600",
+  orange: "bg-orange-500/10 text-orange-600",
+  rose: "bg-rose-500/10 text-rose-600",
+  violet: "bg-violet-500/10 text-violet-600",
+};
+
+const statusTone: Record<Researcher["status"], string> = {
+  Ativo: "text-success",
+  Pausado: "text-warning",
+  Offline: "text-slate-400",
+};
+
+function OperationsDashboard() {
+  const totalCurrent = quotas.reduce((s, q) => s + q.current, 0);
+  const totalTarget = quotas.reduce((s, q) => s + q.target, 0);
+  const totalPct = ((totalCurrent / totalTarget) * 100).toFixed(1);
+
+  const [feed, setFeed] = useState<FeedItem[]>(initialFeed);
+
+  // Live feed simulation
+  useEffect(() => {
+    const samples: FeedItem[] = [
+      { kind: "info", label: "Nova Entrada", message: "Entrevista concluída por Bruno Lima — Setor 042.", time: "agora" },
+      { kind: "warning", label: "Alerta de Consistência", message: "Resposta contraditória detectada no bloco demográfico.", time: "agora" },
+      { kind: "success", label: "Resposta Verificada", message: "Geofence validado para entrevista em Sorocaba.", time: "agora" },
+    ];
+    const id = setInterval(() => {
+      const next = samples[Math.floor(Math.random() * samples.length)];
+      const seq = 9422 + Math.floor(Math.random() * 80);
+      setFeed((prev) => [{ ...next, message: next.message.replace(/Entrevista( #\d+)?/, `Entrevista #${seq}`) }, ...prev].slice(0, 6));
+    }, 6000);
+    return () => clearInterval(id);
+  }, []);
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="flex min-h-screen flex-col bg-bg text-slate-900">
+      {/* Header */}
+      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-surface/80 px-5 py-4 backdrop-blur-md">
+        <div>
+          <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-primary">
+            <span className="inline-block size-1.5 animate-pulse rounded-full bg-primary" />
+            Projeto Ativo
+          </p>
+          <h1 className="font-display text-lg font-extrabold leading-tight text-accent">
+            Eleições Municipais 2026
+          </h1>
+        </div>
+        <div className="grid size-10 place-items-center rounded-full border border-primary/20 bg-primary/10 font-bold text-primary">
+          JD
+        </div>
+      </header>
+
+      <main className="flex-1 space-y-8 px-5 py-6 pb-28">
+        {/* KPI Strip */}
+        <section className="grid grid-cols-3 gap-3">
+          <Kpi label="Coletadas" value={totalCurrent.toLocaleString("pt-BR")} accent="text-accent" />
+          <Kpi label="Meta" value={totalTarget.toLocaleString("pt-BR")} accent="text-slate-500" />
+          <Kpi label="Progresso" value={`${totalPct}%`} accent="text-primary" />
+        </section>
+
+        {/* Sampling Quotas */}
+        <section>
+          <SectionHeader title="Cotas Amostrais" trailing={`${totalPct}% Total`} />
+          <div className="space-y-3">
+            {quotas.map((q) => {
+              const pct = Math.min(100, Math.round((q.current / q.target) * 100));
+              return (
+                <div
+                  key={q.label}
+                  className="rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm"
+                >
+                  <div className="mb-2 flex items-end justify-between">
+                    <span className="text-xs font-semibold">{q.label}</span>
+                    <span className="text-xs font-medium tabular-nums text-slate-400">
+                      {q.current} / {q.target}
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className={`h-full rounded-full ${toneBg[q.tone]} transition-all duration-700`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Researchers */}
+        <section>
+          <SectionHeader title="Produtividade em Campo" trailing={`${researchers.length} ativos`} />
+          <div className="overflow-hidden rounded-2xl border border-slate-100 bg-surface shadow-sm">
+            <div className="grid grid-cols-5 border-b border-slate-100 bg-slate-50 px-4 py-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="col-span-2">Pesquisador</div>
+              <div className="text-center">Entrev.</div>
+              <div className="text-right">Tempo</div>
+              <div className="text-right">Status</div>
+            </div>
+            {researchers.map((r, i) => (
+              <div
+                key={r.initials}
+                className={`grid grid-cols-5 items-center px-4 py-3.5 ${
+                  i < researchers.length - 1 ? "border-b border-slate-50" : ""
+                }`}
+              >
+                <div className="col-span-2 flex items-center gap-3">
+                  <div
+                    className={`grid size-8 place-items-center rounded-lg text-[10px] font-bold ${avatarTone[r.tone]}`}
+                  >
+                    {r.initials}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-semibold text-accent">{r.name}</p>
+                    <p className="truncate text-[10px] text-slate-400">{r.city}</p>
+                  </div>
+                </div>
+                <div className="text-center text-xs font-semibold tabular-nums">{r.done}</div>
+                <div className="text-right text-xs tabular-nums text-slate-500">{r.avg}</div>
+                <div className={`text-right text-[10px] font-bold uppercase tracking-wide ${statusTone[r.status]}`}>
+                  {r.status}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Live Feed */}
+        <section>
+          <SectionHeader
+            title="Feed em Tempo Real"
+            trailing={
+              <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
+                <span className="relative flex size-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary/60" />
+                  <span className="relative inline-flex size-2 rounded-full bg-primary" />
+                </span>
+                ao vivo
+              </span>
+            }
+          />
+          <div className="space-y-3">
+            {feed.map((item, idx) => (
+              <FeedCard key={`${item.label}-${idx}`} item={item} />
+            ))}
+          </div>
+        </section>
+      </main>
+
+      {/* Bottom Nav */}
+      <nav className="fixed inset-x-0 bottom-0 z-10 flex h-20 items-center justify-around border-t border-slate-200 bg-surface/90 px-4 backdrop-blur-xl">
+        <NavItem label="Campo" active />
+        <NavItem label="Dados" />
+        <NavItem label="Mapa" />
+        <NavItem label="Perfil" />
+      </nav>
+    </div>
+  );
+}
+
+function Kpi({ label, value, accent }: { label: string; value: string; accent: string }) {
+  return (
+    <div className="rounded-2xl border border-slate-100 bg-surface p-3 shadow-sm">
+      <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">{label}</p>
+      <p className={`mt-1 font-display text-xl font-extrabold tabular-nums ${accent}`}>{value}</p>
+    </div>
+  );
+}
+
+function SectionHeader({ title, trailing }: { title: string; trailing?: React.ReactNode }) {
+  return (
+    <div className="mb-4 flex items-center justify-between">
+      <h2 className="font-display text-sm font-bold uppercase tracking-tight text-accent">{title}</h2>
+      {typeof trailing === "string" ? (
+        <span className="rounded bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-500">
+          {trailing}
+        </span>
+      ) : (
+        trailing
+      )}
+    </div>
+  );
+}
+
+function FeedCard({ item }: { item: FeedItem }) {
+  const styles = {
+    warning: { wrap: "bg-orange-50 border-orange-100", label: "text-warning" },
+    success: { wrap: "bg-surface border-slate-100 shadow-sm", label: "text-success" },
+    info: { wrap: "bg-surface border-slate-100 shadow-sm", label: "text-primary" },
+    danger: { wrap: "bg-rose-50 border-rose-100", label: "text-danger" },
+  }[item.kind];
+
+  return (
+    <div className={`rounded-2xl border p-4 ${styles.wrap}`}>
+      <div className="mb-1 flex items-start justify-between gap-3">
+        <span className={`text-[10px] font-bold uppercase tracking-wide ${styles.label}`}>
+          {item.label}
+        </span>
+        <span className="text-[10px] tabular-nums text-slate-400">{item.time}</span>
+      </div>
+      <p className="text-xs font-medium leading-relaxed text-slate-700">{item.message}</p>
+    </div>
+  );
+}
+
+function NavItem({ label, active = false }: { label: string; active?: boolean }) {
+  return (
+    <div className={`flex flex-col items-center gap-1 ${active ? "text-primary" : "text-slate-400"}`}>
+      <div
+        className={`size-5 rounded-md ${
+          active ? "bg-primary/20" : "border-2 border-slate-300"
+        } flex items-center justify-center`}
+      >
+        {active && <div className="size-2 rounded-sm bg-primary" />}
+      </div>
+      <span className="text-[10px] font-semibold uppercase tracking-wide">{label}</span>
     </div>
   );
 }
