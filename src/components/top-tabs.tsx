@@ -3,6 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 const tabs = [
   { to: "/", label: "Operacional" },
   { to: "/criador", label: "Criador" },
+  { to: "/analista", label: "Analista" },
 ] as const;
 
 export function TopTabs() {
