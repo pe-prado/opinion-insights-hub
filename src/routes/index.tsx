@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { TopTabs } from "@/components/top-tabs";
 
 export const Route = createFileRoute("/")({
   head: () => ({
