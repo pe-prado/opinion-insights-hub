@@ -136,19 +136,22 @@ function OperationsDashboard() {
   return (
     <div className="flex min-h-screen flex-col bg-bg text-slate-900">
       {/* Header */}
-      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-surface/80 px-5 py-4 backdrop-blur-md">
-        <div>
-          <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-primary">
-            <span className="inline-block size-1.5 animate-pulse rounded-full bg-primary" />
-            Projeto Ativo
-          </p>
-          <h1 className="font-display text-lg font-extrabold leading-tight text-accent">
-            Eleições Municipais 2026
-          </h1>
+      <header className="sticky top-0 z-10 space-y-3 border-b border-slate-200 bg-surface/80 px-5 py-4 backdrop-blur-md">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-primary">
+              <span className="inline-block size-1.5 animate-pulse rounded-full bg-primary" />
+              Projeto Ativo
+            </p>
+            <h1 className="font-display text-lg font-extrabold leading-tight text-accent">
+              Eleições Municipais 2026
+            </h1>
+          </div>
+          <div className="grid size-10 place-items-center rounded-full border border-primary/20 bg-primary/10 font-bold text-primary">
+            JD
+          </div>
         </div>
-        <div className="grid size-10 place-items-center rounded-full border border-primary/20 bg-primary/10 font-bold text-primary">
-          JD
-        </div>
+        <TopTabs />
       </header>
 
       <main className="flex-1 space-y-8 px-5 py-6 pb-28">
