@@ -1,0 +1,548 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { TopTabs } from "@/components/top-tabs";
+
+export const Route = createFileRoute("/criador")({
+  head: () => ({
+    meta: [
+      { title: "Dashboard do Criador — Plataforma de Pesquisa" },
+      {
+        name: "description",
+        content:
+          "Gerencie suas pesquisas, acompanhe respostas e monte questionários no Estúdio de Criação.",
+      },
+    ],
+  }),
+  component: CreatorDashboard,
+});
+
+type SurveyStatus = "Ativa" | "Pausada" | "Rascunho";
+
+type Survey = {
+  id: number;
+  title: string;
+  category: string;
+  status: SurveyStatus;
+  responses: number;
+  updatedAt: string;
+};
+
+const initialSurveys: Survey[] = [
+  {
+    id: 1,
+    title: "Satisfação com Transporte Público",
+    category: "Mobilidade urbana",
+    status: "Ativa",
+    responses: 1284,
+    updatedAt: "atualizada há 2h",
+  },
+  {
+    id: 2,
+    title: "Intenção de Voto — Capital",
+    category: "Política · Eleições 2026",
+    status: "Ativa",
+    responses: 3917,
+    updatedAt: "atualizada há 18m",
+  },
+  {
+    id: 3,
+    title: "Avaliação Pós-Atendimento",
+    category: "NPS · Varejo",
+    status: "Pausada",
+    responses: 642,
+    updatedAt: "atualizada ontem",
+  },
+  {
+    id: 4,
+    title: "Hábitos de Consumo Digital",
+    category: "Comportamento",
+    status: "Rascunho",
+    responses: 0,
+    updatedAt: "criada há 3 dias",
+  },
+];
+
+type QType =
+  | "single"
+  | "multi"
+  | "text"
+  | "scale"
+  | "nps"
+  | "matrix"
+  | "yesno";
+
+const questionTypes: { id: QType; label: string; hint: string; icon: string }[] = [
+  { id: "single", label: "Escolha Única", hint: "Uma opção entre várias", icon: "◉" },
+  { id: "multi", label: "Múltipla Escolha", hint: "Várias opções", icon: "▣" },
+  { id: "text", label: "Texto Livre", hint: "Resposta aberta", icon: "¶" },
+  { id: "scale", label: "Escala Linear", hint: "De 1 a 5 / 1 a 10", icon: "⎯" },
+  { id: "nps", label: "NPS", hint: "Net Promoter Score", icon: "★" },
+  { id: "matrix", label: "Matriz", hint: "Grade de avaliação", icon: "▦" },
+  { id: "yesno", label: "Sim / Não", hint: "Resposta binária", icon: "⊕" },
+];
+
+type Question = { id: number; type: QType; label: string };
+
+const statusTone: Record<SurveyStatus, string> = {
+  Ativa: "bg-success/10 text-success",
+  Pausada: "bg-warning/10 text-warning",
+  Rascunho: "bg-slate-200 text-slate-500",
+};
+
+function CreatorDashboard() {
+  const [surveys] = useState<Survey[]>(initialSurveys);
+  const [studioOpen, setStudioOpen] = useState(false);
+
+  return (
+    <div className="flex min-h-screen flex-col bg-bg text-slate-900">
+      <header className="sticky top-0 z-10 space-y-3 border-b border-slate-200 bg-surface/80 px-5 py-4 backdrop-blur-md">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-primary">
+              <span className="inline-block size-1.5 rounded-full bg-primary" />
+              Workspace
+            </p>
+            <h1 className="font-display text-lg font-extrabold leading-tight text-accent">
+              Dashboard do Criador
+            </h1>
+          </div>
+          <div className="grid size-10 place-items-center rounded-full border border-primary/20 bg-primary/10 font-bold text-primary">
+            JD
+          </div>
+        </div>
+        <TopTabs />
+      </header>
+
+      <main className="flex-1 space-y-6 px-5 py-6 pb-28">
+        <section className="grid grid-cols-3 gap-3">
+          <MiniKpi label="Pesquisas" value={String(surveys.length)} />
+          <MiniKpi
+            label="Ativas"
+            value={String(surveys.filter((s) => s.status === "Ativa").length)}
+            accent="text-success"
+          />
+          <MiniKpi
+            label="Respostas"
+            value={surveys
+              .reduce((a, s) => a + s.responses, 0)
+              .toLocaleString("pt-BR")}
+            accent="text-primary"
+          />
+        </section>
+
+        <button
+          type="button"
+          onClick={() => setStudioOpen(true)}
+          className="group relative w-full overflow-hidden rounded-2xl bg-gradient-to-br from-primary to-indigo-700 p-5 text-left text-primary-foreground shadow-lg shadow-primary/25 transition-transform active:scale-[0.99]"
+        >
+          <div className="absolute -right-6 -top-6 size-32 rounded-full bg-white/10 blur-2xl" />
+          <p className="text-[10px] font-bold uppercase tracking-widest text-white/70">
+            Começar do zero
+          </p>
+          <p className="mt-1 font-display text-xl font-extrabold leading-tight">
+            + Nova Pesquisa
+          </p>
+          <p className="mt-1 text-xs text-white/80">
+            Abra o Estúdio de Criação e monte seu questionário.
+          </p>
+        </button>
+
+        <section>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-display text-sm font-bold uppercase tracking-tight text-accent">
+              Suas Pesquisas
+            </h2>
+            <span className="rounded bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-500">
+              {surveys.length} total
+            </span>
+          </div>
+
+          <div className="space-y-3">
+            {surveys.map((s) => (
+              <SurveyCard key={s.id} survey={s} />
+            ))}
+          </div>
+        </section>
+      </main>
+
+      {studioOpen && <CreationStudio onClose={() => setStudioOpen(false)} />}
+    </div>
+  );
+}
+
+function MiniKpi({
+  label,
+  value,
+  accent = "text-accent",
+}: {
+  label: string;
+  value: string;
+  accent?: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-slate-100 bg-surface p-3 shadow-sm">
+      <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+        {label}
+      </p>
+      <p
+        className={`mt-1 font-display text-xl font-extrabold tabular-nums ${accent}`}
+      >
+        {value}
+      </p>
+    </div>
+  );
+}
+
+function SurveyCard({ survey }: { survey: Survey }) {
+  return (
+    <div className="rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+            {survey.category}
+          </p>
+          <h3 className="mt-0.5 font-display text-base font-extrabold leading-tight text-accent">
+            {survey.title}
+          </h3>
+        </div>
+        <span
+          className={`shrink-0 rounded-md px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${statusTone[survey.status]}`}
+        >
+          {survey.status}
+        </span>
+      </div>
+
+      <div className="mt-3 flex items-end justify-between border-t border-slate-100 pt-3">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+            Respostas
+          </p>
+          <p className="font-display text-2xl font-extrabold tabular-nums text-accent">
+            {survey.responses.toLocaleString("pt-BR")}
+          </p>
+        </div>
+        <p className="pb-1 text-[10px] text-slate-400">{survey.updatedAt}</p>
+      </div>
+
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        <CardAction label="Editar" />
+        <CardAction label="Resultados" />
+        <CardAction label="QR / Link" variant="primary" />
+      </div>
+    </div>
+  );
+}
+
+function CardAction({
+  label,
+  variant = "ghost",
+}: {
+  label: string;
+  variant?: "ghost" | "primary";
+}) {
+  const styles =
+    variant === "primary"
+      ? "border-primary/30 bg-primary/10 text-primary hover:bg-primary/20"
+      : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100";
+  return (
+    <button
+      type="button"
+      className={`rounded-lg border px-2 py-2 text-[10px] font-bold uppercase tracking-wide transition-colors active:scale-[0.98] ${styles}`}
+    >
+      {label}
+    </button>
+  );
+}
+
+/* ---------------- Creation Studio Modal ---------------- */
+
+function CreationStudio({ onClose }: { onClose: () => void }) {
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [picker, setPicker] = useState(false);
+
+  const addQuestion = (type: QType) => {
+    const meta = questionTypes.find((q) => q.id === type)!;
+    setQuestions((prev) => [
+      ...prev,
+      {
+        id: Date.now(),
+        type,
+        label: `Pergunta ${prev.length + 1} · ${meta.label}`,
+      },
+    ]);
+    setPicker(false);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-bg">
+      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-surface/90 px-5 py-4 backdrop-blur-md">
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-600 hover:bg-slate-100"
+        >
+          ← Fechar
+        </button>
+        <div className="text-center">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-primary">
+            Estúdio de Criação
+          </p>
+          <p className="font-display text-sm font-extrabold text-accent">
+            Nova Pesquisa
+          </p>
+        </div>
+        <button
+          type="button"
+          className="rounded-lg bg-primary px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-primary-foreground shadow-sm hover:bg-primary/90"
+        >
+          Salvar
+        </button>
+      </header>
+
+      <main className="flex-1 space-y-5 overflow-y-auto px-5 py-6 pb-28">
+        <section className="space-y-3 rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm">
+          <div>
+            <label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+              Título da pesquisa
+            </label>
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Ex: Avaliação do novo app municipal"
+              className="mt-1 w-full rounded-lg border border-slate-200 bg-bg px-3 py-2.5 font-display text-base font-bold text-accent placeholder:font-sans placeholder:text-sm placeholder:font-normal placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            />
+          </div>
+          <div>
+            <label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+              Descrição
+            </label>
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              rows={2}
+              placeholder="Conte ao respondente sobre o objetivo da pesquisa…"
+              className="mt-1 w-full resize-none rounded-lg border border-slate-200 bg-bg px-3 py-2 text-sm text-slate-700 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            />
+          </div>
+        </section>
+
+        <section>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-display text-sm font-bold uppercase tracking-tight text-accent">
+              Perguntas
+            </h2>
+            <span className="rounded bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-500">
+              {questions.length}
+            </span>
+          </div>
+
+          <div className="space-y-3">
+            {questions.length === 0 && (
+              <div className="rounded-2xl border border-dashed border-slate-200 bg-surface/60 p-6 text-center">
+                <p className="text-xs text-slate-500">
+                  Nenhuma pergunta ainda. Comece adicionando uma abaixo.
+                </p>
+              </div>
+            )}
+
+            {questions.map((q, i) => (
+              <QuestionPreview key={q.id} q={q} index={i + 1} />
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setPicker(true)}
+            className="mt-4 w-full rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 px-4 py-4 text-sm font-bold text-primary transition-colors hover:bg-primary/10"
+          >
+            + Adicionar Pergunta
+          </button>
+        </section>
+      </main>
+
+      {picker && (
+        <TypePicker onPick={addQuestion} onClose={() => setPicker(false)} />
+      )}
+    </div>
+  );
+}
+
+function TypePicker({
+  onPick,
+  onClose,
+}: {
+  onPick: (t: QType) => void;
+  onClose: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-accent/40 backdrop-blur-sm">
+      <div className="w-full max-w-md rounded-t-3xl bg-surface p-5 pb-8 shadow-2xl">
+        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-slate-200" />
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="font-display text-base font-extrabold text-accent">
+            Tipo de pergunta
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-[11px] font-bold uppercase tracking-wide text-slate-400"
+          >
+            Cancelar
+          </button>
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          {questionTypes.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => onPick(t.id)}
+              className="flex flex-col items-start gap-1 rounded-xl border border-slate-200 bg-bg p-3 text-left transition-colors hover:border-primary/40 hover:bg-primary/5"
+            >
+              <span className="grid size-7 place-items-center rounded-md bg-primary/10 text-primary">
+                {t.icon}
+              </span>
+              <span className="text-xs font-bold text-accent">{t.label}</span>
+              <span className="text-[10px] text-slate-500">{t.hint}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function QuestionPreview({ q, index }: { q: Question; index: number }) {
+  return (
+    <div className="rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm">
+      <div className="mb-3 flex items-center justify-between">
+        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+          Pergunta {index} ·{" "}
+          {questionTypes.find((t) => t.id === q.type)?.label}
+        </span>
+        <span className="grid size-6 place-items-center rounded-md bg-primary/10 text-primary">
+          {questionTypes.find((t) => t.id === q.type)?.icon}
+        </span>
+      </div>
+      <p className="font-display text-sm font-extrabold text-accent">{q.label}</p>
+      <div className="mt-3">{renderPreview(q.type)}</div>
+    </div>
+  );
+}
+
+function renderPreview(type: QType) {
+  if (type === "single") {
+    return (
+      <div className="space-y-2">
+        {["Opção A", "Opção B", "Opção C"].map((o) => (
+          <div
+            key={o}
+            className="flex items-center gap-2 rounded-lg border border-slate-200 bg-bg px-3 py-2"
+          >
+            <span className="size-3.5 rounded-full border-2 border-slate-300" />
+            <span className="text-xs text-slate-600">{o}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (type === "multi") {
+    return (
+      <div className="space-y-2">
+        {["Opção 1", "Opção 2", "Opção 3"].map((o) => (
+          <div
+            key={o}
+            className="flex items-center gap-2 rounded-lg border border-slate-200 bg-bg px-3 py-2"
+          >
+            <span className="size-3.5 rounded-sm border-2 border-slate-300" />
+            <span className="text-xs text-slate-600">{o}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (type === "text") {
+    return (
+      <div className="rounded-lg border border-slate-200 bg-bg px-3 py-3 text-xs text-slate-400">
+        Resposta do entrevistado aqui…
+      </div>
+    );
+  }
+  if (type === "scale") {
+    return (
+      <div className="flex items-center justify-between gap-1">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            type="button"
+            className="grid h-9 flex-1 place-items-center rounded-lg border border-slate-200 bg-bg text-xs font-bold text-slate-600"
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+    );
+  }
+  if (type === "nps") {
+    return (
+      <div className="grid grid-cols-11 gap-1">
+        {Array.from({ length: 11 }).map((_, n) => (
+          <button
+            key={n}
+            type="button"
+            className={`grid h-8 place-items-center rounded text-[10px] font-bold ${
+              n <= 6
+                ? "bg-danger/10 text-danger"
+                : n <= 8
+                  ? "bg-warning/10 text-warning"
+                  : "bg-success/10 text-success"
+            }`}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+    );
+  }
+  if (type === "matrix") {
+    return (
+      <div className="overflow-hidden rounded-lg border border-slate-200">
+        <div className="grid grid-cols-4 bg-slate-50 px-2 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">
+          <span />
+          <span className="text-center">Ruim</span>
+          <span className="text-center">Ok</span>
+          <span className="text-center">Ótimo</span>
+        </div>
+        {["Item A", "Item B"].map((row) => (
+          <div
+            key={row}
+            className="grid grid-cols-4 items-center border-t border-slate-100 px-2 py-2 text-xs text-slate-600"
+          >
+            <span>{row}</span>
+            {[0, 1, 2].map((c) => (
+              <span key={c} className="mx-auto size-3.5 rounded-full border-2 border-slate-300" />
+            ))}
+          </div>
+        ))}
+      </div>
+    );
+  }
+  // yesno
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <button
+        type="button"
+        className="rounded-lg border border-success/30 bg-success/10 py-2 text-xs font-bold uppercase text-success"
+      >
+        Sim
+      </button>
+      <button
+        type="button"
+        className="rounded-lg border border-danger/30 bg-danger/10 py-2 text-xs font-bold uppercase text-danger"
+      >
+        Não
+      </button>
+    </div>
+  );
+}
