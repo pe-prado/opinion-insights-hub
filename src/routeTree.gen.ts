@@ -9,10 +9,16 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as ClienteRouteImport } from './routes/cliente'
 import { Route as CriadorRouteImport } from './routes/criador'
 import { Route as AnalistaRouteImport } from './routes/analista'
 import { Route as IndexRouteImport } from './routes/index'
 
+const ClienteRoute = ClienteRouteImport.update({
+  id: '/cliente',
+  path: '/cliente',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CriadorRoute = CriadorRouteImport.update({
   id: '/criador',
   path: '/criador',
@@ -33,34 +39,45 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/analista': typeof AnalistaRoute
   '/criador': typeof CriadorRoute
+  '/cliente': typeof ClienteRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/analista': typeof AnalistaRoute
   '/criador': typeof CriadorRoute
+  '/cliente': typeof ClienteRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/analista': typeof AnalistaRoute
   '/criador': typeof CriadorRoute
+  '/cliente': typeof ClienteRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/analista' | '/criador'
+  fullPaths: '/' | '/analista' | '/criador' | '/cliente'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/analista' | '/criador'
-  id: '__root__' | '/' | '/analista' | '/criador'
+  to: '/' | '/analista' | '/criador' | '/cliente'
+  id: '__root__' | '/' | '/analista' | '/criador' | '/cliente'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AnalistaRoute: typeof AnalistaRoute
   CriadorRoute: typeof CriadorRoute
+  ClienteRoute: typeof ClienteRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/cliente': {
+      id: '/cliente'
+      path: '/cliente'
+      fullPath: '/cliente'
+      preLoaderRoute: typeof ClienteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/criador': {
       id: '/criador'
       path: '/criador'
@@ -89,7 +106,18 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AnalistaRoute: AnalistaRoute,
   CriadorRoute: CriadorRoute,
+  ClienteRoute: ClienteRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
