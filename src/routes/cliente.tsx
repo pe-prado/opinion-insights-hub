@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useRef, useState } from "react";
 import { TopTabs } from "@/components/top-tabs";
 
 export const Route = createFileRoute("/cliente")({
@@ -79,11 +80,51 @@ const insights: Insight[] = [
 ];
 
 function ClientPortal() {
+  const reportRef = useRef<HTMLDivElement>(null);
+  const [exporting, setExporting] = useState(false);
+
+  async function handleExportPdf() {
+    if (!reportRef.current || exporting) return;
+    setExporting(true);
+    try {
+      const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([
+        import("jspdf"),
+        import("html2canvas-pro"),
+      ]);
+      const canvas = await html2canvas(reportRef.current, {
+        scale: 2,
+        backgroundColor: "#f5f3ee",
+        useCORS: true,
+      });
+      const imgData = canvas.toDataURL("image/jpeg", 0.95);
+      const pdf = new jsPDF({ unit: "pt", format: "a4", orientation: "portrait" });
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const margin = 24;
+      const imgW = pageW - margin * 2;
+      const imgH = (canvas.height * imgW) / canvas.width;
+
+      let heightLeft = imgH;
+      let position = margin;
+      pdf.addImage(imgData, "JPEG", margin, position, imgW, imgH);
+      heightLeft -= pageH - margin * 2;
+      while (heightLeft > 0) {
+        position = margin - (imgH - heightLeft);
+        pdf.addPage();
+        pdf.addImage(imgData, "JPEG", margin, position, imgW, imgH);
+        heightLeft -= pageH - margin * 2;
+      }
+      pdf.save("relatorio-executivo-acme-2026.pdf");
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <div className="min-h-dvh bg-[#f5f3ee] text-slate-900">
-      <div className="mx-auto max-w-6xl px-4 py-6 lg:px-8 lg:py-10">
+      <div ref={reportRef} className="mx-auto max-w-6xl px-4 py-6 lg:px-8 lg:py-10">
         {/* Top tabs (nav) */}
-        <div className="mb-6">
+        <div className="mb-6 print:hidden" data-html2canvas-ignore="true">
           <TopTabs />
         </div>
 
@@ -114,10 +155,14 @@ function ClientPortal() {
             </div>
 
             {/* Actions */}
-            <div className="flex flex-col gap-2 sm:flex-row lg:flex-shrink-0">
-              <button className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0f3d4b] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0a2e3a]">
+            <div className="flex flex-col gap-2 sm:flex-row lg:flex-shrink-0" data-html2canvas-ignore="true">
+              <button
+                onClick={handleExportPdf}
+                disabled={exporting}
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#0f3d4b] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0a2e3a] disabled:cursor-wait disabled:opacity-70"
+              >
                 <DownloadIcon />
-                Exportar Relatório (PDF)
+                {exporting ? "Gerando PDF…" : "Exportar Relatório (PDF)"}
               </button>
               <button className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 transition-colors hover:border-[#0f3d4b] hover:text-[#0f3d4b]">
                 <SheetIcon />
