@@ -4,6 +4,7 @@ const tabs = [
   { to: "/", label: "Operacional" },
   { to: "/criador", label: "Criador" },
   { to: "/analista", label: "Analista" },
+  { to: "/cliente", label: "Cliente" },
 ] as const;
 
 export function TopTabs() {
