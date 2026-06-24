@@ -1,6 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { TopTabs } from "@/components/top-tabs";
+import {
+  enqueueSubmission,
+  flushOutbox,
+  subscribeOutbox,
+  type OutboxItem,
+} from "@/lib/offline-outbox";
 
 export const Route = createFileRoute("/coleta")({
   head: () => ({
