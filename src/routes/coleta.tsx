@@ -1,6 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { TopTabs } from "@/components/top-tabs";
+import {
+  enqueueSubmission,
+  flushOutbox,
+  subscribeOutbox,
+  type OutboxItem,
+} from "@/lib/offline-outbox";
 
 export const Route = createFileRoute("/coleta")({
   head: () => ({
@@ -99,6 +105,41 @@ function ColetaPage() {
   const [seconds, setSeconds] = useState(0);
   const [done, setDone] = useState(false);
   const [sessionId, setSessionId] = useState(1);
+  const [lastSubmission, setLastSubmission] = useState<OutboxItem | null>(null);
+
+  const [online, setOnline] = useState(
+    typeof navigator === "undefined" ? true : navigator.onLine,
+  );
+  const [pending, setPending] = useState<OutboxItem[]>([]);
+  const [syncing, setSyncing] = useState(false);
+
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+    };
+  }, []);
+
+  useEffect(() => subscribeOutbox(setPending), []);
+
+  // Auto-flush whenever connectivity returns and there's a queue.
+  useEffect(() => {
+    if (online && pending.length > 0 && !syncing) {
+      setSyncing(true);
+      void flushOutbox().finally(() => setSyncing(false));
+    }
+  }, [online, pending.length, syncing]);
+
+  const triggerSync = async () => {
+    if (syncing) return;
+    setSyncing(true);
+    await flushOutbox();
+    setSyncing(false);
+  };
 
   const total = survey.questions.length;
   const q = survey.questions[step];
@@ -114,6 +155,7 @@ function ColetaPage() {
     setAnswers({});
     setSeconds(0);
     setDone(false);
+    setLastSubmission(null);
     setSessionId((s) => s + 1);
     // ID do pesquisador permanece registrado nos bastidores
   };
@@ -132,9 +174,24 @@ function ColetaPage() {
 
   const setAnswer = (val: unknown) => setAnswers((a) => ({ ...a, [q.id]: val }));
 
+  const submit = () => {
+    const item = enqueueSubmission({
+      surveyTitle: survey.title,
+      interviewerId,
+      elapsedSeconds: seconds,
+      answers,
+    });
+    setLastSubmission(item);
+    setDone(true);
+    if (navigator.onLine) {
+      setSyncing(true);
+      void flushOutbox().finally(() => setSyncing(false));
+    }
+  };
+
   const next = () => {
     if (!canAdvance) return;
-    if (step + 1 >= total) setDone(true);
+    if (step + 1 >= total) submit();
     else setStep((s) => s + 1);
   };
   const prev = () => setStep((s) => Math.max(0, s - 1));
@@ -147,20 +204,58 @@ function ColetaPage() {
           <TopTabs />
         </div>
 
+        {/* Connectivity / sync banner */}
+        <div
+          className={`mb-3 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[11px] font-semibold ${
+            online
+              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
+              : "border-amber-400/40 bg-amber-400/10 text-amber-200"
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            <span
+              className={`size-2 rounded-full ${online ? "bg-emerald-400" : "bg-amber-400 animate-pulse"}`}
+            />
+            {online ? "Online · sincronizando automaticamente" : "Modo offline · respostas serão enfileiradas"}
+          </span>
+          <span className="flex items-center gap-2 text-white/80">
+            <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px]">
+              {pending.length} na fila
+            </span>
+            <button
+              type="button"
+              onClick={triggerSync}
+              disabled={!online || syncing || pending.length === 0}
+              className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] uppercase tracking-wider transition-colors hover:bg-white/20 disabled:opacity-40"
+            >
+              {syncing ? "Enviando…" : "Sincronizar"}
+            </button>
+          </span>
+        </div>
+
         {/* Phone frame */}
         <div className="overflow-hidden rounded-[2.25rem] border border-slate-800 bg-white shadow-2xl">
           {/* Status bar */}
           <div className="flex items-center justify-between bg-slate-900 px-5 py-2 text-[10px] font-semibold text-white/80">
             <span>{new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>
             <span className="flex items-center gap-1">
-              <span>●●●</span>
-              <span>4G</span>
+              <span>{online ? "●●●" : "○○○"}</span>
+              <span>{online ? "4G" : "Offline"}</span>
               <span>87%</span>
             </span>
           </div>
 
           {done ? (
-            <ThankYou onRestart={resetInterview} interviewerId={interviewerId} elapsed={seconds} />
+            <ThankYou
+              onRestart={resetInterview}
+              interviewerId={interviewerId}
+              elapsed={seconds}
+              submission={lastSubmission}
+              online={online}
+              pendingCount={pending.length}
+              syncing={syncing}
+              onSync={triggerSync}
+            />
           ) : (
             <>
               {/* Header */}
@@ -490,26 +585,68 @@ function ThankYou({
   onRestart,
   interviewerId,
   elapsed,
+  submission,
+  online,
+  pendingCount,
+  syncing,
+  onSync,
 }: {
   onRestart: () => void;
   interviewerId: string;
   elapsed: number;
+  submission: OutboxItem | null;
+  online: boolean;
+  pendingCount: number;
+  syncing: boolean;
+  onSync: () => void | Promise<void>;
 }) {
+  // The submission is "sent" once it leaves the outbox.
+  const isQueued = submission ? pendingCount > 0 : false;
+  const status = !submission
+    ? "sent"
+    : isQueued
+      ? online
+        ? "sending"
+        : "queued"
+      : "sent";
+
+  const ring =
+    status === "sent"
+      ? "bg-emerald-100 text-emerald-600"
+      : status === "sending"
+        ? "bg-sky-100 text-sky-600"
+        : "bg-amber-100 text-amber-600";
+
+  const heading =
+    status === "sent"
+      ? "Obrigado por sua participação!"
+      : status === "sending"
+        ? "Enviando suas respostas…"
+        : "Salvo no dispositivo!";
+
+  const message =
+    status === "sent"
+      ? "Suas respostas foram enviadas com sucesso. Sua contribuição é muito importante para a qualidade dos nossos estudos."
+      : status === "sending"
+        ? "Estamos sincronizando seus dados com o servidor. Pode fechar a tela quando quiser — o envio continua."
+        : "Você está sem internet. Suas respostas estão guardadas em segurança e serão enviadas automaticamente assim que a conexão voltar.";
+
   return (
     <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-      <div className="grid size-24 place-items-center rounded-full bg-emerald-100">
-        <span className="text-5xl text-emerald-600">✓</span>
+      <div className={`grid size-24 place-items-center rounded-full ${ring}`}>
+        <span className="text-5xl">
+          {status === "sent" ? "✓" : status === "sending" ? "⇅" : "⏱"}
+        </span>
       </div>
-      <h2 className="mt-6 text-2xl font-black text-slate-900">Obrigado por sua participação!</h2>
-      <p className="mt-3 text-sm text-slate-600">
-        Suas respostas foram enviadas com sucesso. Sua contribuição é muito importante para a
-        qualidade dos nossos estudos.
-      </p>
+      <h2 className="mt-6 text-2xl font-black text-slate-900">{heading}</h2>
+      <p className="mt-3 text-sm text-slate-600">{message}</p>
 
       <div className="mt-6 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-left">
         <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500">
           <span>Protocolo</span>
-          <span>#{Math.floor(Math.random() * 900000) + 100000}</span>
+          <span className="font-mono">
+            #{submission ? submission.id.slice(-6).toUpperCase() : "—"}
+          </span>
         </div>
         <div className="mt-2 flex items-center justify-between text-xs font-semibold text-slate-700">
           <span>Pesquisador</span>
@@ -519,12 +656,41 @@ function ThankYou({
           <span>Tempo de aplicação</span>
           <span className="font-mono">{formatTimer(elapsed)}</span>
         </div>
+        <div className="mt-2 flex items-center justify-between border-t border-slate-200 pt-2 text-xs font-semibold">
+          <span className="text-slate-700">Status do envio</span>
+          <span
+            className={
+              status === "sent"
+                ? "text-emerald-600"
+                : status === "sending"
+                  ? "text-sky-600"
+                  : "text-amber-600"
+            }
+          >
+            {status === "sent"
+              ? "Confirmado pelo servidor"
+              : status === "sending"
+                ? "Sincronizando…"
+                : `Na fila (${pendingCount})`}
+          </span>
+        </div>
       </div>
+
+      {isQueued && (
+        <button
+          type="button"
+          onClick={() => void onSync()}
+          disabled={!online || syncing}
+          className="mt-4 w-full rounded-2xl border-2 border-emerald-600 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-emerald-700 transition-colors hover:bg-emerald-50 disabled:opacity-50"
+        >
+          {online ? (syncing ? "Enviando…" : "Tentar sincronizar agora") : "Aguardando conexão"}
+        </button>
+      )}
 
       <button
         type="button"
         onClick={onRestart}
-        className="mt-8 w-full rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg shadow-emerald-600/30 transition-all hover:bg-emerald-700"
+        className="mt-4 w-full rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg shadow-emerald-600/30 transition-all hover:bg-emerald-700"
       >
         Iniciar nova entrevista
       </button>

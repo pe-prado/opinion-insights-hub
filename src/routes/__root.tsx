@@ -13,6 +13,8 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { LoginScreen } from "@/components/login-screen";
+import { registerServiceWorker } from "@/lib/sw-register";
+import { installAutoSync } from "@/lib/offline-outbox";
 
 function NotFoundComponent() {
   return (
@@ -120,6 +122,11 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  useEffect(() => {
+    registerServiceWorker();
+    installAutoSync();
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
