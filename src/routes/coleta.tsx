@@ -105,6 +105,41 @@ function ColetaPage() {
   const [seconds, setSeconds] = useState(0);
   const [done, setDone] = useState(false);
   const [sessionId, setSessionId] = useState(1);
+  const [lastSubmission, setLastSubmission] = useState<OutboxItem | null>(null);
+
+  const [online, setOnline] = useState(
+    typeof navigator === "undefined" ? true : navigator.onLine,
+  );
+  const [pending, setPending] = useState<OutboxItem[]>([]);
+  const [syncing, setSyncing] = useState(false);
+
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", off);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", off);
+    };
+  }, []);
+
+  useEffect(() => subscribeOutbox(setPending), []);
+
+  // Auto-flush whenever connectivity returns and there's a queue.
+  useEffect(() => {
+    if (online && pending.length > 0 && !syncing) {
+      setSyncing(true);
+      void flushOutbox().finally(() => setSyncing(false));
+    }
+  }, [online, pending.length, syncing]);
+
+  const triggerSync = async () => {
+    if (syncing) return;
+    setSyncing(true);
+    await flushOutbox();
+    setSyncing(false);
+  };
 
   const total = survey.questions.length;
   const q = survey.questions[step];
@@ -120,6 +155,7 @@ function ColetaPage() {
     setAnswers({});
     setSeconds(0);
     setDone(false);
+    setLastSubmission(null);
     setSessionId((s) => s + 1);
     // ID do pesquisador permanece registrado nos bastidores
   };
@@ -138,9 +174,24 @@ function ColetaPage() {
 
   const setAnswer = (val: unknown) => setAnswers((a) => ({ ...a, [q.id]: val }));
 
+  const submit = () => {
+    const item = enqueueSubmission({
+      surveyTitle: survey.title,
+      interviewerId,
+      elapsedSeconds: seconds,
+      answers,
+    });
+    setLastSubmission(item);
+    setDone(true);
+    if (navigator.onLine) {
+      setSyncing(true);
+      void flushOutbox().finally(() => setSyncing(false));
+    }
+  };
+
   const next = () => {
     if (!canAdvance) return;
-    if (step + 1 >= total) setDone(true);
+    if (step + 1 >= total) submit();
     else setStep((s) => s + 1);
   };
   const prev = () => setStep((s) => Math.max(0, s - 1));
