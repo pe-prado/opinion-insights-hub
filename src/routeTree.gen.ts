@@ -77,7 +77,14 @@ export interface FileRouteTypes {
   fullPaths: '/' | '/admin' | '/analista' | '/cliente' | '/coleta' | '/criador'
   fileRoutesByTo: FileRoutesByTo
   to: '/' | '/admin' | '/analista' | '/cliente' | '/coleta' | '/criador'
-  id: '__root__' | '/' | '/admin' | '/analista' | '/cliente' | '/coleta' | '/criador'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/analista'
+    | '/cliente'
+    | '/coleta'
+    | '/criador'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
