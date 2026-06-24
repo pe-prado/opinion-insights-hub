@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as CriadorRouteImport } from './routes/criador'
+import { Route as ColetaRouteImport } from './routes/coleta'
 import { Route as ClienteRouteImport } from './routes/cliente'
 import { Route as AnalistaRouteImport } from './routes/analista'
 import { Route as AdminRouteImport } from './routes/admin'
@@ -18,6 +19,11 @@ import { Route as IndexRouteImport } from './routes/index'
 const CriadorRoute = CriadorRouteImport.update({
   id: '/criador',
   path: '/criador',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ColetaRoute = ColetaRouteImport.update({
+  id: '/coleta',
+  path: '/coleta',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ClienteRoute = ClienteRouteImport.update({
@@ -46,6 +52,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/analista': typeof AnalistaRoute
   '/cliente': typeof ClienteRoute
+  '/coleta': typeof ColetaRoute
   '/criador': typeof CriadorRoute
 }
 export interface FileRoutesByTo {
@@ -53,6 +60,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/analista': typeof AnalistaRoute
   '/cliente': typeof ClienteRoute
+  '/coleta': typeof ColetaRoute
   '/criador': typeof CriadorRoute
 }
 export interface FileRoutesById {
@@ -61,14 +69,22 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/analista': typeof AnalistaRoute
   '/cliente': typeof ClienteRoute
+  '/coleta': typeof ColetaRoute
   '/criador': typeof CriadorRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/analista' | '/cliente' | '/criador'
+  fullPaths: '/' | '/admin' | '/analista' | '/cliente' | '/coleta' | '/criador'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/analista' | '/cliente' | '/criador'
-  id: '__root__' | '/' | '/admin' | '/analista' | '/cliente' | '/criador'
+  to: '/' | '/admin' | '/analista' | '/cliente' | '/coleta' | '/criador'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/analista'
+    | '/cliente'
+    | '/coleta'
+    | '/criador'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -76,6 +92,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   AnalistaRoute: typeof AnalistaRoute
   ClienteRoute: typeof ClienteRoute
+  ColetaRoute: typeof ColetaRoute
   CriadorRoute: typeof CriadorRoute
 }
 
@@ -86,6 +103,13 @@ declare module '@tanstack/react-router' {
       path: '/criador'
       fullPath: '/criador'
       preLoaderRoute: typeof CriadorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/coleta': {
+      id: '/coleta'
+      path: '/coleta'
+      fullPath: '/coleta'
+      preLoaderRoute: typeof ColetaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cliente': {
@@ -124,6 +148,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   AnalistaRoute: AnalistaRoute,
   ClienteRoute: ClienteRoute,
+  ColetaRoute: ColetaRoute,
   CriadorRoute: CriadorRoute,
 }
 export const routeTree = rootRouteImport

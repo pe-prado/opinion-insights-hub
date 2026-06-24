@@ -1,0 +1,536 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { TopTabs } from "@/components/top-tabs";
+
+export const Route = createFileRoute("/coleta")({
+  head: () => ({
+    meta: [
+      { title: "Portal de Coleta — Demoscópio" },
+      {
+        name: "description",
+        content:
+          "Interface mobile-first PWA para coleta de respostas em campo, com modo entrevistador e wizard de uma pergunta por tela.",
+      },
+    ],
+  }),
+  component: ColetaPage,
+});
+
+type QType = "single" | "multi" | "text" | "nps" | "scale" | "matrix" | "yesno";
+
+type Question = {
+  id: string;
+  type: QType;
+  title: string;
+  hint?: string;
+  options?: string[];
+  matrixRows?: string[];
+  matrixCols?: string[];
+};
+
+const survey = {
+  title: "Pesquisa de Satisfação — Transporte Público",
+  questions: [
+    {
+      id: "q1",
+      type: "single",
+      title: "Com que frequência você utiliza o transporte público?",
+      hint: "Selecione apenas uma opção.",
+      options: [
+        "Todos os dias",
+        "De 3 a 5 vezes por semana",
+        "1 ou 2 vezes por semana",
+        "Raramente ou nunca",
+      ],
+    },
+    {
+      id: "q2",
+      type: "multi",
+      title: "Quais modais você costuma utilizar?",
+      hint: "Marque todas as opções que se aplicam.",
+      options: ["Ônibus", "Metrô", "Trem", "BRT", "VLT", "Aplicativo de transporte"],
+    },
+    {
+      id: "q3",
+      type: "yesno",
+      title: "Você se sente seguro(a) ao utilizar o transporte público à noite?",
+    },
+    {
+      id: "q4",
+      type: "scale",
+      title: "Como você avalia a limpeza dos veículos?",
+      hint: "Toque nas estrelas para avaliar de 1 a 5.",
+    },
+    {
+      id: "q5",
+      type: "nps",
+      title: "De 0 a 10, o quanto você recomendaria o serviço a um amigo?",
+      hint: "0 = jamais recomendaria, 10 = recomendaria com certeza.",
+    },
+    {
+      id: "q6",
+      type: "matrix",
+      title: "Avalie os atributos abaixo:",
+      hint: "Toque em uma nota para cada linha.",
+      matrixRows: ["Pontualidade", "Conforto", "Atendimento", "Tarifa"],
+      matrixCols: ["Ruim", "Regular", "Bom", "Ótimo"],
+    },
+    {
+      id: "q7",
+      type: "text",
+      title: "Deixe uma sugestão para melhorarmos o serviço:",
+      hint: "Sua resposta é anônima.",
+    },
+  ] satisfies Question[],
+};
+
+type Answers = Record<string, unknown>;
+
+function formatTimer(seconds: number) {
+  const m = Math.floor(seconds / 60).toString().padStart(2, "0");
+  const s = (seconds % 60).toString().padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+function ColetaPage() {
+  const [interviewerId] = useState(() => `PSQ-${Math.floor(Math.random() * 9000) + 1000}`);
+  const [step, setStep] = useState(0);
+  const [answers, setAnswers] = useState<Answers>({});
+  const [seconds, setSeconds] = useState(0);
+  const [done, setDone] = useState(false);
+  const [sessionId, setSessionId] = useState(1);
+
+  const total = survey.questions.length;
+  const q = survey.questions[step];
+
+  useEffect(() => {
+    if (done) return;
+    const t = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, [done, sessionId]);
+
+  const resetInterview = () => {
+    setStep(0);
+    setAnswers({});
+    setSeconds(0);
+    setDone(false);
+    setSessionId((s) => s + 1);
+    // ID do pesquisador permanece registrado nos bastidores
+  };
+
+  const canAdvance = useMemo(() => {
+    if (!q) return false;
+    const v = answers[q.id];
+    if (q.type === "multi") return Array.isArray(v) && v.length > 0;
+    if (q.type === "matrix") {
+      const m = (v as Record<string, string> | undefined) ?? {};
+      return q.matrixRows!.every((r) => m[r]);
+    }
+    if (q.type === "text") return typeof v === "string" && v.trim().length > 0;
+    return v !== undefined && v !== null && v !== "";
+  }, [answers, q]);
+
+  const setAnswer = (val: unknown) => setAnswers((a) => ({ ...a, [q.id]: val }));
+
+  const next = () => {
+    if (!canAdvance) return;
+    if (step + 1 >= total) setDone(true);
+    else setStep((s) => s + 1);
+  };
+  const prev = () => setStep((s) => Math.max(0, s - 1));
+
+  return (
+    <div className="min-h-screen bg-slate-950 px-3 py-4 sm:px-6 sm:py-6">
+      <div className="mx-auto w-full max-w-md">
+        {/* Tabs only visible in prototype */}
+        <div className="mb-4">
+          <TopTabs />
+        </div>
+
+        {/* Phone frame */}
+        <div className="overflow-hidden rounded-[2.25rem] border border-slate-800 bg-white shadow-2xl">
+          {/* Status bar */}
+          <div className="flex items-center justify-between bg-slate-900 px-5 py-2 text-[10px] font-semibold text-white/80">
+            <span>{new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>
+            <span className="flex items-center gap-1">
+              <span>●●●</span>
+              <span>4G</span>
+              <span>87%</span>
+            </span>
+          </div>
+
+          {done ? (
+            <ThankYou onRestart={resetInterview} interviewerId={interviewerId} elapsed={seconds} />
+          ) : (
+            <>
+              {/* Header */}
+              <header className="bg-gradient-to-br from-emerald-600 to-teal-700 px-5 pb-5 pt-4 text-white">
+                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-white/70">
+                  <span>Demoscópio · Coleta</span>
+                  <span>ID {interviewerId}</span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={resetInterview}
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur transition-colors hover:bg-white/20"
+                >
+                  <span className="text-sm leading-none">↻</span> Iniciar nova entrevista
+                </button>
+
+                <h1 className="mt-3 text-base font-black leading-snug">{survey.title}</h1>
+
+                <div className="mt-4 flex items-center justify-between text-[11px] font-semibold text-white/90">
+                  <span>
+                    Pergunta {step + 1} de {total}
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-black/20 px-2 py-0.5 font-mono text-[11px]">
+                    <span className="text-white/70">⏱</span> {formatTimer(seconds)}
+                  </span>
+                </div>
+                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/20">
+                  <div
+                    className="h-full rounded-full bg-white transition-all duration-300"
+                    style={{ width: `${((step + 1) / total) * 100}%` }}
+                  />
+                </div>
+              </header>
+
+              {/* Question */}
+              <main className="px-5 pb-32 pt-5">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-700">
+                  {labelForType(q.type)}
+                </p>
+                <h2 className="mt-1 text-lg font-black leading-snug text-slate-900">{q.title}</h2>
+                {q.hint && <p className="mt-1 text-xs text-slate-500">{q.hint}</p>}
+
+                <div className="mt-5">
+                  <QuestionRenderer q={q} value={answers[q.id]} onChange={setAnswer} />
+                </div>
+              </main>
+
+              {/* Footer actions */}
+              <div className="sticky bottom-0 left-0 right-0 border-t border-slate-100 bg-white/95 px-5 py-3 backdrop-blur">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={prev}
+                    disabled={step === 0}
+                    className="rounded-2xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-600 transition-colors disabled:opacity-40"
+                  >
+                    Voltar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={next}
+                    disabled={!canAdvance}
+                    className="flex-1 rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg shadow-emerald-600/30 transition-all hover:bg-emerald-700 disabled:bg-slate-300 disabled:shadow-none"
+                  >
+                    {step + 1 === total ? "Enviar respostas" : "Avançar →"}
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+
+        <p className="mt-3 text-center text-[10px] uppercase tracking-widest text-slate-500">
+          PWA · funciona offline · sincroniza ao reconectar
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function labelForType(t: QType): string {
+  switch (t) {
+    case "single": return "Escolha única";
+    case "multi": return "Múltipla escolha";
+    case "text": return "Texto livre";
+    case "nps": return "NPS";
+    case "scale": return "Escala · estrelas";
+    case "matrix": return "Matriz";
+    case "yesno": return "Sim / Não";
+  }
+}
+
+function QuestionRenderer({
+  q,
+  value,
+  onChange,
+}: {
+  q: Question;
+  value: unknown;
+  onChange: (v: unknown) => void;
+}) {
+  if (q.type === "single") {
+    return (
+      <div className="space-y-2">
+        {q.options!.map((opt) => {
+          const active = value === opt;
+          return (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => onChange(opt)}
+              className={`flex w-full items-center gap-3 rounded-2xl border-2 px-4 py-4 text-left text-sm font-semibold transition-all ${
+                active
+                  ? "border-emerald-600 bg-emerald-50 text-emerald-900 shadow-sm"
+                  : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+              }`}
+            >
+              <span
+                className={`grid size-6 shrink-0 place-items-center rounded-full border-2 ${
+                  active ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-300"
+                }`}
+              >
+                {active && <span className="size-2 rounded-full bg-white" />}
+              </span>
+              <span>{opt}</span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (q.type === "multi") {
+    const arr = (value as string[] | undefined) ?? [];
+    const toggle = (opt: string) =>
+      onChange(arr.includes(opt) ? arr.filter((x) => x !== opt) : [...arr, opt]);
+    return (
+      <div className="space-y-2">
+        {q.options!.map((opt) => {
+          const active = arr.includes(opt);
+          return (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => toggle(opt)}
+              className={`flex w-full items-center gap-3 rounded-2xl border-2 px-4 py-4 text-left text-sm font-semibold transition-all ${
+                active
+                  ? "border-emerald-600 bg-emerald-50 text-emerald-900"
+                  : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+              }`}
+            >
+              <span
+                className={`grid size-6 shrink-0 place-items-center rounded-md border-2 ${
+                  active ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-300"
+                }`}
+              >
+                {active && <span className="text-xs font-black">✓</span>}
+              </span>
+              <span>{opt}</span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (q.type === "yesno") {
+    return (
+      <div className="grid grid-cols-2 gap-3">
+        {["Sim", "Não"].map((opt) => {
+          const active = value === opt;
+          return (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => onChange(opt)}
+              className={`rounded-2xl border-2 px-4 py-6 text-base font-black transition-all ${
+                active
+                  ? opt === "Sim"
+                    ? "border-emerald-600 bg-emerald-600 text-white shadow-lg shadow-emerald-600/30"
+                    : "border-rose-600 bg-rose-600 text-white shadow-lg shadow-rose-600/30"
+                  : "border-slate-200 bg-white text-slate-700"
+              }`}
+            >
+              {opt}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
+
+  if (q.type === "text") {
+    const v = (value as string | undefined) ?? "";
+    return (
+      <div className="space-y-3">
+        <textarea
+          value={v}
+          onChange={(e) => onChange(e.target.value)}
+          rows={4}
+          placeholder="Digite aqui sua resposta…"
+          className="w-full rounded-2xl border-2 border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition-colors focus:border-emerald-600"
+        />
+        {/* Virtual keyboard */}
+        <div className="space-y-1 rounded-2xl bg-slate-100 p-2">
+          {[
+            ["Q","W","E","R","T","Y","U","I","O","P"],
+            ["A","S","D","F","G","H","J","K","L"],
+            ["Z","X","C","V","B","N","M"],
+          ].map((row, i) => (
+            <div key={i} className="flex justify-center gap-1">
+              {row.map((k) => (
+                <span
+                  key={k}
+                  className="grid h-7 min-w-[8%] flex-1 place-items-center rounded-md bg-white text-[11px] font-semibold text-slate-700 shadow-sm"
+                >
+                  {k}
+                </span>
+              ))}
+            </div>
+          ))}
+          <div className="flex justify-center gap-1">
+            <span className="grid h-7 flex-1 place-items-center rounded-md bg-white text-[10px] font-semibold text-slate-500">
+              espaço
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (q.type === "nps") {
+    return (
+      <div>
+        <div className="grid grid-cols-11 gap-1">
+          {Array.from({ length: 11 }).map((_, i) => {
+            const active = value === i;
+            const tone =
+              i <= 6
+                ? "bg-rose-500"
+                : i <= 8
+                  ? "bg-amber-500"
+                  : "bg-emerald-600";
+            return (
+              <button
+                key={i}
+                type="button"
+                onClick={() => onChange(i)}
+                className={`aspect-square rounded-lg text-sm font-black transition-all ${
+                  active
+                    ? `${tone} text-white shadow-lg scale-110`
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {i}
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-3 flex justify-between text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+          <span>Detrator</span>
+          <span>Neutro</span>
+          <span>Promotor</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (q.type === "scale") {
+    const v = (value as number | undefined) ?? 0;
+    return (
+      <div className="flex items-center justify-center gap-2 py-4">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            type="button"
+            onClick={() => onChange(n)}
+            className={`text-5xl leading-none transition-all ${
+              v >= n ? "text-amber-400 scale-110" : "text-slate-200"
+            }`}
+            aria-label={`${n} estrelas`}
+          >
+            ★
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  if (q.type === "matrix") {
+    const m = (value as Record<string, string> | undefined) ?? {};
+    return (
+      <div className="space-y-3">
+        {q.matrixRows!.map((row) => (
+          <div key={row} className="rounded-2xl border-2 border-slate-200 bg-white p-3">
+            <p className="mb-2 text-sm font-bold text-slate-800">{row}</p>
+            <div className="grid grid-cols-4 gap-1">
+              {q.matrixCols!.map((col) => {
+                const active = m[row] === col;
+                return (
+                  <button
+                    key={col}
+                    type="button"
+                    onClick={() => onChange({ ...m, [row]: col })}
+                    className={`rounded-lg px-2 py-2 text-[11px] font-bold transition-all ${
+                      active
+                        ? "bg-emerald-600 text-white shadow"
+                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    }`}
+                  >
+                    {col}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  return null;
+}
+
+function ThankYou({
+  onRestart,
+  interviewerId,
+  elapsed,
+}: {
+  onRestart: () => void;
+  interviewerId: string;
+  elapsed: number;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+      <div className="grid size-24 place-items-center rounded-full bg-emerald-100">
+        <span className="text-5xl text-emerald-600">✓</span>
+      </div>
+      <h2 className="mt-6 text-2xl font-black text-slate-900">Obrigado por sua participação!</h2>
+      <p className="mt-3 text-sm text-slate-600">
+        Suas respostas foram enviadas com sucesso. Sua contribuição é muito importante para a
+        qualidade dos nossos estudos.
+      </p>
+
+      <div className="mt-6 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-left">
+        <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          <span>Protocolo</span>
+          <span>#{Math.floor(Math.random() * 900000) + 100000}</span>
+        </div>
+        <div className="mt-2 flex items-center justify-between text-xs font-semibold text-slate-700">
+          <span>Pesquisador</span>
+          <span className="font-mono">{interviewerId}</span>
+        </div>
+        <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
+          <span>Tempo de aplicação</span>
+          <span className="font-mono">{formatTimer(elapsed)}</span>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={onRestart}
+        className="mt-8 w-full rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg shadow-emerald-600/30 transition-all hover:bg-emerald-700"
+      >
+        Iniciar nova entrevista
+      </button>
+      <p className="mt-3 text-[10px] uppercase tracking-widest text-slate-400">
+        Modo entrevistador ativo
+      </p>
+    </div>
+  );
+}

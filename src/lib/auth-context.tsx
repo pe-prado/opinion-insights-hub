@@ -107,10 +107,14 @@ export const ROLE_ROUTES: Record<Role, { to: string; label: string }[]> = {
     { to: "/criador", label: "Criador" },
     { to: "/analista", label: "Analista" },
     { to: "/cliente", label: "Cliente" },
+    { to: "/coleta", label: "Coleta" },
     { to: "/admin", label: "Admin" },
   ],
   Criador: [{ to: "/criador", label: "Criador" }],
-  "Gerente de Campo": [{ to: "/", label: "Operacional" }],
+  "Gerente de Campo": [
+    { to: "/", label: "Operacional" },
+    { to: "/coleta", label: "Coleta" },
+  ],
   Analista: [{ to: "/analista", label: "Analista" }],
   Cliente: [{ to: "/cliente", label: "Cliente" }],
 };
