@@ -204,20 +204,58 @@ function ColetaPage() {
           <TopTabs />
         </div>
 
+        {/* Connectivity / sync banner */}
+        <div
+          className={`mb-3 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[11px] font-semibold ${
+            online
+              ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
+              : "border-amber-400/40 bg-amber-400/10 text-amber-200"
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            <span
+              className={`size-2 rounded-full ${online ? "bg-emerald-400" : "bg-amber-400 animate-pulse"}`}
+            />
+            {online ? "Online · sincronizando automaticamente" : "Modo offline · respostas serão enfileiradas"}
+          </span>
+          <span className="flex items-center gap-2 text-white/80">
+            <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px]">
+              {pending.length} na fila
+            </span>
+            <button
+              type="button"
+              onClick={triggerSync}
+              disabled={!online || syncing || pending.length === 0}
+              className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] uppercase tracking-wider transition-colors hover:bg-white/20 disabled:opacity-40"
+            >
+              {syncing ? "Enviando…" : "Sincronizar"}
+            </button>
+          </span>
+        </div>
+
         {/* Phone frame */}
         <div className="overflow-hidden rounded-[2.25rem] border border-slate-800 bg-white shadow-2xl">
           {/* Status bar */}
           <div className="flex items-center justify-between bg-slate-900 px-5 py-2 text-[10px] font-semibold text-white/80">
             <span>{new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>
             <span className="flex items-center gap-1">
-              <span>●●●</span>
-              <span>4G</span>
+              <span>{online ? "●●●" : "○○○"}</span>
+              <span>{online ? "4G" : "Offline"}</span>
               <span>87%</span>
             </span>
           </div>
 
           {done ? (
-            <ThankYou onRestart={resetInterview} interviewerId={interviewerId} elapsed={seconds} />
+            <ThankYou
+              onRestart={resetInterview}
+              interviewerId={interviewerId}
+              elapsed={seconds}
+              submission={lastSubmission}
+              online={online}
+              pendingCount={pending.length}
+              syncing={syncing}
+              onSync={triggerSync}
+            />
           ) : (
             <>
               {/* Header */}
