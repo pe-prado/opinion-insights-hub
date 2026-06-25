@@ -735,3 +735,159 @@ function ThankYou({
     </div>
   );
 }
+
+function EvidenceStep({
+  signature,
+  setSignature,
+  photo,
+  setPhoto,
+}: {
+  signature: string | null;
+  setSignature: (v: string | null) => void;
+  photo: string | null;
+  setPhoto: (v: string | null) => void;
+}) {
+  // Simulated signature pad — captures pointer moves into an SVG path
+  const [drawing, setDrawing] = useState(false);
+  const [path, setPath] = useState<string>("");
+
+  const start = (e: React.PointerEvent<SVGSVGElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setDrawing(true);
+    setPath(`M ${e.clientX - rect.left} ${e.clientY - rect.top}`);
+  };
+  const move = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!drawing) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    setPath((p) => `${p} L ${e.clientX - rect.left} ${e.clientY - rect.top}`);
+  };
+  const end = () => {
+    if (!drawing) return;
+    setDrawing(false);
+    if (path.length > 5) setSignature(path);
+  };
+  const clear = () => {
+    setPath("");
+    setSignature(null);
+  };
+
+  const fakeCapture = () => {
+    // Simulated photo placeholder; gradient + timestamp
+    const ts = new Date().toLocaleTimeString("pt-BR");
+    setPhoto(ts);
+  };
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-700">
+          Etapa final
+        </p>
+        <h2 className="mt-1 text-lg font-black leading-snug text-slate-900">
+          Evidências da entrevista
+        </h2>
+        <p className="mt-1 text-xs text-slate-500">
+          Capture a assinatura do respondente e, opcionalmente, uma foto de
+          evidência.
+        </p>
+      </div>
+
+      {/* Signature */}
+      <div>
+        <div className="mb-2 flex items-center justify-between">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+            Assinatura digital do respondente
+          </span>
+          <button
+            type="button"
+            onClick={clear}
+            className="text-[10px] font-bold uppercase tracking-wider text-rose-500"
+          >
+            Limpar
+          </button>
+        </div>
+        <div className="relative overflow-hidden rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50">
+          <svg
+            viewBox="0 0 400 160"
+            className="block h-40 w-full touch-none"
+            onPointerDown={start}
+            onPointerMove={move}
+            onPointerUp={end}
+            onPointerLeave={end}
+          >
+            {path && (
+              <path
+                d={path}
+                fill="none"
+                stroke="#0f172a"
+                strokeWidth={2.2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            )}
+          </svg>
+          {!path && (
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              ✍ Assine no quadro acima
+            </div>
+          )}
+          <div className="pointer-events-none absolute bottom-2 left-3 right-3 border-t border-slate-300" />
+        </div>
+        <p className="mt-2 text-[10px] text-slate-500">
+          {signature
+            ? "✓ Assinatura capturada."
+            : "Obrigatório para enviar a entrevista."}
+        </p>
+      </div>
+
+      {/* Photo */}
+      <div>
+        <span className="mb-2 block text-[11px] font-bold uppercase tracking-wider text-slate-700">
+          Anexar foto de evidência
+        </span>
+        {photo ? (
+          <div className="overflow-hidden rounded-2xl border border-slate-200">
+            <div className="relative h-36 bg-gradient-to-br from-emerald-200 via-sky-200 to-indigo-300">
+              <div className="absolute inset-0 flex items-center justify-center text-4xl">
+                📸
+              </div>
+              <div className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-0.5 font-mono text-[10px] text-white">
+                {photo}
+              </div>
+            </div>
+            <div className="flex items-center justify-between bg-slate-50 px-3 py-2 text-[11px] font-semibold">
+              <span className="text-emerald-600">✓ Foto anexada</span>
+              <button
+                type="button"
+                onClick={() => setPhoto(null)}
+                className="text-rose-500 uppercase tracking-wider text-[10px]"
+              >
+                Remover
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={fakeCapture}
+            className="flex w-full flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center transition-colors hover:border-emerald-400 hover:bg-emerald-50"
+          >
+            <span className="text-3xl">📷</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-600">
+              Tocar para capturar foto
+            </span>
+            <span className="text-[10px] text-slate-400">
+              Câmera · Galeria · Opcional
+            </span>
+          </button>
+        )}
+      </div>
+
+      {/* Geo capture indicator */}
+      <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-700">
+        <span className="text-base">📍</span>
+        <span>Geolocalização capturada automaticamente em segundo plano.</span>
+      </div>
+    </div>
+  );
+}
