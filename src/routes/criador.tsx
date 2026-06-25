@@ -81,7 +81,14 @@ const questionTypes: { id: QType; label: string; hint: string; icon: string }[] 
   { id: "yesno", label: "Sim / Não", hint: "Resposta binária", icon: "⊕" },
 ];
 
-type Question = { id: number; type: QType; label: string };
+type Question = {
+  id: number;
+  type: QType;
+  label: string;
+  options?: string[];
+  skipLogic?: boolean;
+  skipMap?: Record<string, string>; // option -> next question id ("end" to finish)
+};
 
 const statusTone: Record<SurveyStatus, string> = {
   Ativa: "bg-success/10 text-success",
@@ -264,16 +271,28 @@ function CreationStudio({ onClose }: { onClose: () => void }) {
 
   const addQuestion = (type: QType) => {
     const meta = questionTypes.find((q) => q.id === type)!;
+    const defaultOptions =
+      type === "single" || type === "multi"
+        ? ["Opção A", "Opção B", "Opção C"]
+        : type === "yesno"
+          ? ["Sim", "Não"]
+          : undefined;
     setQuestions((prev) => [
       ...prev,
       {
         id: Date.now(),
         type,
         label: `Pergunta ${prev.length + 1} · ${meta.label}`,
+        options: defaultOptions,
+        skipLogic: false,
+        skipMap: {},
       },
     ]);
     setPicker(false);
   };
+
+  const updateQuestion = (id: number, patch: Partial<Question>) =>
+    setQuestions((prev) => prev.map((q) => (q.id === id ? { ...q, ...patch } : q)));
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-bg">
@@ -348,7 +367,14 @@ function CreationStudio({ onClose }: { onClose: () => void }) {
             )}
 
             {questions.map((q, i) => (
-              <QuestionPreview key={q.id} q={q} index={i + 1} />
+              <QuestionPreview
+                key={q.id}
+                q={q}
+                index={i + 1}
+                allQuestions={questions}
+                onUpdate={(patch) => updateQuestion(q.id, patch)}
+              />
+
             ))}
           </div>
 
@@ -413,7 +439,21 @@ function TypePicker({
   );
 }
 
-function QuestionPreview({ q, index }: { q: Question; index: number }) {
+function QuestionPreview({
+  q,
+  index,
+  allQuestions,
+  onUpdate,
+}: {
+  q: Question;
+  index: number;
+  allQuestions: Question[];
+  onUpdate: (patch: Partial<Question>) => void;
+}) {
+  const canSkip = q.type === "single" || q.type === "yesno" || q.type === "multi";
+  const options = q.options ?? [];
+  const followUps = allQuestions.slice(allQuestions.findIndex((x) => x.id === q.id) + 1);
+
   return (
     <div className="rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm">
       <div className="mb-3 flex items-center justify-between">
@@ -427,6 +467,79 @@ function QuestionPreview({ q, index }: { q: Question; index: number }) {
       </div>
       <p className="font-display text-sm font-extrabold text-accent">{q.label}</p>
       <div className="mt-3">{renderPreview(q.type)}</div>
+
+      {canSkip && (
+        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+          <button
+            type="button"
+            onClick={() => onUpdate({ skipLogic: !q.skipLogic })}
+            className="flex w-full items-center justify-between text-left"
+          >
+            <span className="flex items-center gap-2">
+              <span className="grid size-5 place-items-center rounded-md bg-primary/10 text-[11px] font-bold text-primary">
+                ⇣
+              </span>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-accent">
+                Configurar Lógica de Salto
+              </span>
+            </span>
+            <span
+              className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+                q.skipLogic ? "bg-primary" : "bg-slate-300"
+              }`}
+            >
+              <span
+                className={`inline-block size-4 transform rounded-full bg-white shadow transition-transform ${
+                  q.skipLogic ? "translate-x-4" : "translate-x-0.5"
+                }`}
+              />
+            </span>
+          </button>
+
+          {q.skipLogic && (
+            <div className="mt-3 space-y-2">
+              <p className="text-[10px] text-slate-500">
+                Defina qual será a próxima pergunta de acordo com a resposta.
+              </p>
+              {options.map((opt) => (
+                <div
+                  key={opt}
+                  className="flex items-center gap-2 rounded-lg border border-slate-200 bg-surface px-2.5 py-2"
+                >
+                  <span className="flex-1 truncate text-[11px] font-semibold text-slate-700">
+                    Se responder: <span className="text-accent">{opt}</span>
+                  </span>
+                  <span className="text-slate-400">→</span>
+                  <select
+                    value={q.skipMap?.[opt] ?? ""}
+                    onChange={(e) =>
+                      onUpdate({
+                        skipMap: { ...(q.skipMap ?? {}), [opt]: e.target.value },
+                      })
+                    }
+                    className="rounded-md border border-slate-200 bg-bg px-2 py-1 text-[11px] font-semibold text-accent outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                  >
+                    <option value="">Próxima na ordem</option>
+                    {followUps.map((fq, fi) => (
+                      <option key={fq.id} value={String(fq.id)}>
+                        Ir para P{allQuestions.indexOf(fq) + 1}
+                        {fq.label ? ` · ${fq.label.slice(0, 22)}` : ""}
+                        {fi === 0 ? " (próxima)" : ""}
+                      </option>
+                    ))}
+                    <option value="end">Encerrar pesquisa</option>
+                  </select>
+                </div>
+              ))}
+              {options.length === 0 && (
+                <p className="rounded-md border border-dashed border-slate-200 bg-surface px-2 py-2 text-center text-[10px] text-slate-400">
+                  Adicione opções de resposta para configurar o salto.
+                </p>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

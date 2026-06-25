@@ -24,6 +24,14 @@ type Quota = {
   tone: "primary" | "success" | "warning";
 };
 
+type Evidence = {
+  interviewId: string;
+  gps: { lat: number; lng: number; label: string };
+  signaturePath: string;
+  durationLabel: string;
+  filledAt: string;
+};
+
 type Researcher = {
   initials: string;
   name: string;
@@ -32,6 +40,7 @@ type Researcher = {
   avg: string;
   status: "Ativo" | "Pausado" | "Offline";
   tone: "indigo" | "emerald" | "orange" | "rose" | "violet";
+  evidence: Evidence;
 };
 
 type FeedItem = {
@@ -52,12 +61,28 @@ const initialQuotas: Quota[] = [
   { label: "Gênero · Masculino", group: "Gênero", current: 221, target: 250, tone: "success" },
 ];
 
+const sig = (seed: number) => {
+  // procedural fake signature path
+  let p = `M 20 ${80 + (seed % 10)}`;
+  for (let i = 1; i <= 12; i++) {
+    const x = 20 + i * 28;
+    const y = 80 + Math.sin(i * 0.9 + seed) * 28 + (i % 2 ? -8 : 8);
+    p += ` Q ${x - 14} ${y + (i % 3) * 6} ${x} ${y}`;
+  }
+  return p;
+};
+
 const researchers: Researcher[] = [
-  { initials: "AC", name: "Ana Costa", city: "São Paulo · SP", done: 42, avg: "14m 22s", status: "Ativo", tone: "indigo" },
-  { initials: "BL", name: "Bruno Lima", city: "Campinas · SP", done: 38, avg: "12m 05s", status: "Ativo", tone: "emerald" },
-  { initials: "FP", name: "Felipe Prado", city: "Santos · SP", done: 29, avg: "18m 45s", status: "Pausado", tone: "orange" },
-  { initials: "MR", name: "Mariana Reis", city: "Sorocaba · SP", done: 35, avg: "13m 10s", status: "Ativo", tone: "violet" },
-  { initials: "JS", name: "Juliana Souza", city: "Guarulhos · SP", done: 21, avg: "21m 02s", status: "Offline", tone: "rose" },
+  { initials: "AC", name: "Ana Costa", city: "São Paulo · SP", done: 42, avg: "14m 22s", status: "Ativo", tone: "indigo",
+    evidence: { interviewId: "#9421", gps: { lat: -23.561, lng: -46.625, label: "Av. Paulista, 1500 · SP" }, signaturePath: sig(1), durationLabel: "14m 22s", filledAt: "10/06/2026 · 14:32:08" } },
+  { initials: "BL", name: "Bruno Lima", city: "Campinas · SP", done: 38, avg: "12m 05s", status: "Ativo", tone: "emerald",
+    evidence: { interviewId: "#9418", gps: { lat: -22.907, lng: -47.063, label: "R. Barão de Jaguara, 800 · Campinas" }, signaturePath: sig(2), durationLabel: "12m 05s", filledAt: "10/06/2026 · 14:18:44" } },
+  { initials: "FP", name: "Felipe Prado", city: "Santos · SP", done: 29, avg: "18m 45s", status: "Pausado", tone: "orange",
+    evidence: { interviewId: "#9402", gps: { lat: -23.961, lng: -46.333, label: "Canal 4, 220 · Santos" }, signaturePath: sig(3), durationLabel: "18m 45s", filledAt: "10/06/2026 · 13:55:11" } },
+  { initials: "MR", name: "Mariana Reis", city: "Sorocaba · SP", done: 35, avg: "13m 10s", status: "Ativo", tone: "violet",
+    evidence: { interviewId: "#9410", gps: { lat: -23.501, lng: -47.458, label: "Pç. Frei Baraúna · Sorocaba" }, signaturePath: sig(4), durationLabel: "13m 10s", filledAt: "10/06/2026 · 14:09:27" } },
+  { initials: "JS", name: "Juliana Souza", city: "Guarulhos · SP", done: 21, avg: "21m 02s", status: "Offline", tone: "rose",
+    evidence: { interviewId: "#9377", gps: { lat: -23.463, lng: -46.533, label: "Aeroporto · Guarulhos" }, signaturePath: sig(5), durationLabel: "21m 02s", filledAt: "10/06/2026 · 11:42:51" } },
 ];
 
 const initialFeed: FeedItem[] = [
@@ -91,6 +116,7 @@ function OperationsDashboard() {
   const [quotas, setQuotas] = useState<Quota[]>(initialQuotas);
   const [feed, setFeed] = useState<FeedItem[]>(initialFeed);
   const [flashIndex, setFlashIndex] = useState<number | null>(null);
+  const [evidenceOpen, setEvidenceOpen] = useState<Researcher | null>(null);
 
   const totalCurrent = quotas.reduce((s, q) => s + q.current, 0);
   const totalTarget = quotas.reduce((s, q) => s + q.target, 0);
@@ -202,20 +228,21 @@ function OperationsDashboard() {
         <section>
           <SectionHeader title="Produtividade em Campo" trailing={`${researchers.length} ativos`} />
           <div className="overflow-hidden rounded-2xl border border-slate-100 bg-surface shadow-sm">
-            <div className="grid grid-cols-5 border-b border-slate-100 bg-slate-50 px-4 py-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              <div className="col-span-2">Pesquisador</div>
-              <div className="text-center">Entrev.</div>
-              <div className="text-right">Tempo</div>
-              <div className="text-right">Status</div>
+            <div className="grid grid-cols-12 border-b border-slate-100 bg-slate-50 px-4 py-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="col-span-5">Pesquisador</div>
+              <div className="col-span-2 text-center">Entrev.</div>
+              <div className="col-span-2 text-right">Tempo</div>
+              <div className="col-span-1 text-right">Status</div>
+              <div className="col-span-2 text-right">Evidências</div>
             </div>
             {researchers.map((r, i) => (
               <div
                 key={r.initials}
-                className={`grid grid-cols-5 items-center px-4 py-3.5 ${
+                className={`grid grid-cols-12 items-center px-4 py-3.5 ${
                   i < researchers.length - 1 ? "border-b border-slate-50" : ""
                 }`}
               >
-                <div className="col-span-2 flex items-center gap-3">
+                <div className="col-span-5 flex items-center gap-3">
                   <div className={`grid size-8 place-items-center rounded-lg text-[10px] font-bold ${avatarTone[r.tone]}`}>
                     {r.initials}
                   </div>
@@ -224,10 +251,19 @@ function OperationsDashboard() {
                     <p className="truncate text-[10px] text-slate-400">{r.city}</p>
                   </div>
                 </div>
-                <div className="text-center text-xs font-semibold tabular-nums">{r.done}</div>
-                <div className="text-right text-xs tabular-nums text-slate-500">{r.avg}</div>
-                <div className={`text-right text-[10px] font-bold uppercase tracking-wide ${statusTone[r.status]}`}>
-                  {r.status}
+                <div className="col-span-2 text-center text-xs font-semibold tabular-nums">{r.done}</div>
+                <div className="col-span-2 text-right text-xs tabular-nums text-slate-500">{r.avg}</div>
+                <div className={`col-span-1 text-right text-[10px] font-bold uppercase tracking-wide ${statusTone[r.status]}`}>
+                  {r.status[0]}
+                </div>
+                <div className="col-span-2 text-right">
+                  <button
+                    type="button"
+                    onClick={() => setEvidenceOpen(r)}
+                    className="inline-flex items-center gap-1 rounded-md border border-primary/20 bg-primary/5 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-primary transition-colors hover:bg-primary/15"
+                  >
+                    <span>📍</span> Ver
+                  </button>
                 </div>
               </div>
             ))}
@@ -268,6 +304,128 @@ function OperationsDashboard() {
         <NavItem label="Mapa" />
         <NavItem label="Perfil" />
       </nav>
+
+      {evidenceOpen && (
+        <EvidenceModal r={evidenceOpen} onClose={() => setEvidenceOpen(null)} />
+      )}
+    </div>
+  );
+}
+
+function EvidenceModal({ r, onClose }: { r: Researcher; onClose: () => void }) {
+  const ev = r.evidence;
+  return (
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-accent/50 backdrop-blur-sm sm:items-center"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 shadow-2xl sm:rounded-3xl"
+      >
+        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-200 sm:hidden" />
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-widest text-primary">
+              Evidências da entrevista {ev.interviewId}
+            </p>
+            <p className="font-display text-base font-extrabold text-accent">
+              {r.name}
+            </p>
+            <p className="text-[11px] text-slate-500">{r.city}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-md px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400 hover:text-accent"
+          >
+            ✕
+          </button>
+        </div>
+
+        {/* GPS Map */}
+        <div className="mt-4">
+          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+            Localização GPS
+          </p>
+          <div className="relative h-44 overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-emerald-50 via-sky-50 to-indigo-50">
+            <svg viewBox="0 0 400 200" className="absolute inset-0 h-full w-full">
+              {/* fake streets */}
+              <g stroke="#cbd5e1" strokeWidth="1.2" fill="none">
+                <path d="M0 60 L400 80" />
+                <path d="M0 140 L400 120" />
+                <path d="M80 0 L60 200" />
+                <path d="M200 0 L220 200" />
+                <path d="M320 0 L300 200" />
+              </g>
+              <g stroke="#94a3b8" strokeWidth="0.6" fill="none" opacity="0.6">
+                <path d="M0 30 L400 50" />
+                <path d="M0 170 L400 180" />
+                <path d="M140 0 L130 200" />
+                <path d="M270 0 L260 200" />
+              </g>
+            </svg>
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-full">
+              <div className="grid size-8 place-items-center rounded-full bg-primary text-white shadow-lg">
+                📍
+              </div>
+              <div className="mx-auto mt-0.5 size-2 rounded-full bg-primary/40 blur-[1px]" />
+            </div>
+            <div className="absolute bottom-2 left-2 rounded-md bg-white/85 px-2 py-1 font-mono text-[10px] text-slate-700 shadow">
+              {ev.gps.lat.toFixed(3)}, {ev.gps.lng.toFixed(3)}
+            </div>
+          </div>
+          <p className="mt-1.5 text-[11px] text-slate-600">{ev.gps.label}</p>
+        </div>
+
+        {/* Signature */}
+        <div className="mt-4">
+          <p className="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400">
+            Assinatura coletada
+          </p>
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+            <svg viewBox="0 0 400 160" className="block h-32 w-full">
+              <path
+                d={ev.signaturePath}
+                fill="none"
+                stroke="#0f172a"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <line x1="20" x2="380" y1="135" y2="135" stroke="#cbd5e1" strokeDasharray="3 3" />
+            </svg>
+          </div>
+        </div>
+
+        {/* Timing */}
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
+              Duração
+            </p>
+            <p className="mt-0.5 font-display text-lg font-extrabold tabular-nums text-accent">
+              {ev.durationLabel}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">
+              Preenchido em
+            </p>
+            <p className="mt-0.5 font-mono text-[11px] font-semibold text-accent">
+              {ev.filledAt}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className="mt-4 w-full rounded-xl bg-accent px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-bg hover:opacity-90"
+        >
+          Fechar
+        </button>
+      </div>
     </div>
   );
 }
