@@ -228,20 +228,21 @@ function OperationsDashboard() {
         <section>
           <SectionHeader title="Produtividade em Campo" trailing={`${researchers.length} ativos`} />
           <div className="overflow-hidden rounded-2xl border border-slate-100 bg-surface shadow-sm">
-            <div className="grid grid-cols-5 border-b border-slate-100 bg-slate-50 px-4 py-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-              <div className="col-span-2">Pesquisador</div>
-              <div className="text-center">Entrev.</div>
-              <div className="text-right">Tempo</div>
-              <div className="text-right">Status</div>
+            <div className="grid grid-cols-12 border-b border-slate-100 bg-slate-50 px-4 py-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="col-span-5">Pesquisador</div>
+              <div className="col-span-2 text-center">Entrev.</div>
+              <div className="col-span-2 text-right">Tempo</div>
+              <div className="col-span-1 text-right">Status</div>
+              <div className="col-span-2 text-right">Evidências</div>
             </div>
             {researchers.map((r, i) => (
               <div
                 key={r.initials}
-                className={`grid grid-cols-5 items-center px-4 py-3.5 ${
+                className={`grid grid-cols-12 items-center px-4 py-3.5 ${
                   i < researchers.length - 1 ? "border-b border-slate-50" : ""
                 }`}
               >
-                <div className="col-span-2 flex items-center gap-3">
+                <div className="col-span-5 flex items-center gap-3">
                   <div className={`grid size-8 place-items-center rounded-lg text-[10px] font-bold ${avatarTone[r.tone]}`}>
                     {r.initials}
                   </div>
@@ -250,10 +251,19 @@ function OperationsDashboard() {
                     <p className="truncate text-[10px] text-slate-400">{r.city}</p>
                   </div>
                 </div>
-                <div className="text-center text-xs font-semibold tabular-nums">{r.done}</div>
-                <div className="text-right text-xs tabular-nums text-slate-500">{r.avg}</div>
-                <div className={`text-right text-[10px] font-bold uppercase tracking-wide ${statusTone[r.status]}`}>
-                  {r.status}
+                <div className="col-span-2 text-center text-xs font-semibold tabular-nums">{r.done}</div>
+                <div className="col-span-2 text-right text-xs tabular-nums text-slate-500">{r.avg}</div>
+                <div className={`col-span-1 text-right text-[10px] font-bold uppercase tracking-wide ${statusTone[r.status]}`}>
+                  {r.status[0]}
+                </div>
+                <div className="col-span-2 text-right">
+                  <button
+                    type="button"
+                    onClick={() => setEvidenceOpen(r)}
+                    className="inline-flex items-center gap-1 rounded-md border border-primary/20 bg-primary/5 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-primary transition-colors hover:bg-primary/15"
+                  >
+                    <span>📍</span> Ver
+                  </button>
                 </div>
               </div>
             ))}
