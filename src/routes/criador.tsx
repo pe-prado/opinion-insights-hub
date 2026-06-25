@@ -367,7 +367,14 @@ function CreationStudio({ onClose }: { onClose: () => void }) {
             )}
 
             {questions.map((q, i) => (
-              <QuestionPreview key={q.id} q={q} index={i + 1} />
+              <QuestionPreview
+                key={q.id}
+                q={q}
+                index={i + 1}
+                allQuestions={questions}
+                onUpdate={(patch) => updateQuestion(q.id, patch)}
+              />
+
             ))}
           </div>
 
