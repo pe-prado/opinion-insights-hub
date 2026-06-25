@@ -271,16 +271,28 @@ function CreationStudio({ onClose }: { onClose: () => void }) {
 
   const addQuestion = (type: QType) => {
     const meta = questionTypes.find((q) => q.id === type)!;
+    const defaultOptions =
+      type === "single" || type === "multi"
+        ? ["Opção A", "Opção B", "Opção C"]
+        : type === "yesno"
+          ? ["Sim", "Não"]
+          : undefined;
     setQuestions((prev) => [
       ...prev,
       {
         id: Date.now(),
         type,
         label: `Pergunta ${prev.length + 1} · ${meta.label}`,
+        options: defaultOptions,
+        skipLogic: false,
+        skipMap: {},
       },
     ]);
     setPicker(false);
   };
+
+  const updateQuestion = (id: number, patch: Partial<Question>) =>
+    setQuestions((prev) => prev.map((q) => (q.id === id ? { ...q, ...patch } : q)));
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-bg">
