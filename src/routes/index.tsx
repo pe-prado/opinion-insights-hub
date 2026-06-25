@@ -61,12 +61,28 @@ const initialQuotas: Quota[] = [
   { label: "Gênero · Masculino", group: "Gênero", current: 221, target: 250, tone: "success" },
 ];
 
+const sig = (seed: number) => {
+  // procedural fake signature path
+  let p = `M 20 ${80 + (seed % 10)}`;
+  for (let i = 1; i <= 12; i++) {
+    const x = 20 + i * 28;
+    const y = 80 + Math.sin(i * 0.9 + seed) * 28 + (i % 2 ? -8 : 8);
+    p += ` Q ${x - 14} ${y + (i % 3) * 6} ${x} ${y}`;
+  }
+  return p;
+};
+
 const researchers: Researcher[] = [
-  { initials: "AC", name: "Ana Costa", city: "São Paulo · SP", done: 42, avg: "14m 22s", status: "Ativo", tone: "indigo" },
-  { initials: "BL", name: "Bruno Lima", city: "Campinas · SP", done: 38, avg: "12m 05s", status: "Ativo", tone: "emerald" },
-  { initials: "FP", name: "Felipe Prado", city: "Santos · SP", done: 29, avg: "18m 45s", status: "Pausado", tone: "orange" },
-  { initials: "MR", name: "Mariana Reis", city: "Sorocaba · SP", done: 35, avg: "13m 10s", status: "Ativo", tone: "violet" },
-  { initials: "JS", name: "Juliana Souza", city: "Guarulhos · SP", done: 21, avg: "21m 02s", status: "Offline", tone: "rose" },
+  { initials: "AC", name: "Ana Costa", city: "São Paulo · SP", done: 42, avg: "14m 22s", status: "Ativo", tone: "indigo",
+    evidence: { interviewId: "#9421", gps: { lat: -23.561, lng: -46.625, label: "Av. Paulista, 1500 · SP" }, signaturePath: sig(1), durationLabel: "14m 22s", filledAt: "10/06/2026 · 14:32:08" } },
+  { initials: "BL", name: "Bruno Lima", city: "Campinas · SP", done: 38, avg: "12m 05s", status: "Ativo", tone: "emerald",
+    evidence: { interviewId: "#9418", gps: { lat: -22.907, lng: -47.063, label: "R. Barão de Jaguara, 800 · Campinas" }, signaturePath: sig(2), durationLabel: "12m 05s", filledAt: "10/06/2026 · 14:18:44" } },
+  { initials: "FP", name: "Felipe Prado", city: "Santos · SP", done: 29, avg: "18m 45s", status: "Pausado", tone: "orange",
+    evidence: { interviewId: "#9402", gps: { lat: -23.961, lng: -46.333, label: "Canal 4, 220 · Santos" }, signaturePath: sig(3), durationLabel: "18m 45s", filledAt: "10/06/2026 · 13:55:11" } },
+  { initials: "MR", name: "Mariana Reis", city: "Sorocaba · SP", done: 35, avg: "13m 10s", status: "Ativo", tone: "violet",
+    evidence: { interviewId: "#9410", gps: { lat: -23.501, lng: -47.458, label: "Pç. Frei Baraúna · Sorocaba" }, signaturePath: sig(4), durationLabel: "13m 10s", filledAt: "10/06/2026 · 14:09:27" } },
+  { initials: "JS", name: "Juliana Souza", city: "Guarulhos · SP", done: 21, avg: "21m 02s", status: "Offline", tone: "rose",
+    evidence: { interviewId: "#9377", gps: { lat: -23.463, lng: -46.533, label: "Aeroporto · Guarulhos" }, signaturePath: sig(5), durationLabel: "21m 02s", filledAt: "10/06/2026 · 11:42:51" } },
 ];
 
 const initialFeed: FeedItem[] = [
