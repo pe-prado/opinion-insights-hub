@@ -116,6 +116,7 @@ function OperationsDashboard() {
   const [quotas, setQuotas] = useState<Quota[]>(initialQuotas);
   const [feed, setFeed] = useState<FeedItem[]>(initialFeed);
   const [flashIndex, setFlashIndex] = useState<number | null>(null);
+  const [evidenceOpen, setEvidenceOpen] = useState<Researcher | null>(null);
 
   const totalCurrent = quotas.reduce((s, q) => s + q.current, 0);
   const totalTarget = quotas.reduce((s, q) => s + q.target, 0);
