@@ -81,7 +81,14 @@ const questionTypes: { id: QType; label: string; hint: string; icon: string }[] 
   { id: "yesno", label: "Sim / Não", hint: "Resposta binária", icon: "⊕" },
 ];
 
-type Question = { id: number; type: QType; label: string };
+type Question = {
+  id: number;
+  type: QType;
+  label: string;
+  options?: string[];
+  skipLogic?: boolean;
+  skipMap?: Record<string, string>; // option -> next question id ("end" to finish)
+};
 
 const statusTone: Record<SurveyStatus, string> = {
   Ativa: "bg-success/10 text-success",
