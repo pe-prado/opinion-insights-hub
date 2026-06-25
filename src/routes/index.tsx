@@ -24,6 +24,14 @@ type Quota = {
   tone: "primary" | "success" | "warning";
 };
 
+type Evidence = {
+  interviewId: string;
+  gps: { lat: number; lng: number; label: string };
+  signaturePath: string;
+  durationLabel: string;
+  filledAt: string;
+};
+
 type Researcher = {
   initials: string;
   name: string;
@@ -32,6 +40,7 @@ type Researcher = {
   avg: string;
   status: "Ativo" | "Pausado" | "Offline";
   tone: "indigo" | "emerald" | "orange" | "rose" | "violet";
+  evidence: Evidence;
 };
 
 type FeedItem = {
