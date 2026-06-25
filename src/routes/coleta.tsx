@@ -294,7 +294,9 @@ function ColetaPage() {
 
                 <div className="mt-4 flex items-center justify-between text-[11px] font-semibold text-white/90">
                   <span>
-                    Pergunta {step + 1} de {total}
+                    {isEvidenceStep
+                      ? `Evidências · etapa ${step + 1} de ${totalSteps}`
+                      : `Pergunta ${step + 1} de ${total}`}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-full bg-black/20 px-2 py-0.5 font-mono text-[11px]">
                     <span className="text-white/70">⏱</span> {formatTimer(seconds)}
@@ -303,22 +305,32 @@ function ColetaPage() {
                 <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/20">
                   <div
                     className="h-full rounded-full bg-white transition-all duration-300"
-                    style={{ width: `${((step + 1) / total) * 100}%` }}
+                    style={{ width: `${((step + 1) / totalSteps) * 100}%` }}
                   />
                 </div>
               </header>
 
-              {/* Question */}
+              {/* Question / Evidence */}
               <main className="px-5 pb-32 pt-5">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-700">
-                  {labelForType(q.type)}
-                </p>
-                <h2 className="mt-1 text-lg font-black leading-snug text-slate-900">{q.title}</h2>
-                {q.hint && <p className="mt-1 text-xs text-slate-500">{q.hint}</p>}
-
-                <div className="mt-5">
-                  <QuestionRenderer q={q} value={answers[q.id]} onChange={setAnswer} />
-                </div>
+                {isEvidenceStep ? (
+                  <EvidenceStep
+                    signature={signature}
+                    setSignature={setSignature}
+                    photo={photo}
+                    setPhoto={setPhoto}
+                  />
+                ) : (
+                  <>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-700">
+                      {labelForType(q.type)}
+                    </p>
+                    <h2 className="mt-1 text-lg font-black leading-snug text-slate-900">{q.title}</h2>
+                    {q.hint && <p className="mt-1 text-xs text-slate-500">{q.hint}</p>}
+                    <div className="mt-5">
+                      <QuestionRenderer q={q} value={answers[q.id]} onChange={setAnswer} />
+                    </div>
+                  </>
+                )}
               </main>
 
               {/* Footer actions */}
@@ -338,7 +350,13 @@ function ColetaPage() {
                     disabled={!canAdvance}
                     className="flex-1 rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg shadow-emerald-600/30 transition-all hover:bg-emerald-700 disabled:bg-slate-300 disabled:shadow-none"
                   >
-                    {step + 1 === total ? "Enviar respostas" : "Avançar →"}
+                    {step + 1 === totalSteps
+                      ? "Enviar respostas"
+                      : isEvidenceStep
+                        ? "Avançar →"
+                        : step + 1 === total
+                          ? "Evidências →"
+                          : "Avançar →"}
                   </button>
                 </div>
               </div>
