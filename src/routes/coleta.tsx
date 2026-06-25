@@ -106,6 +106,8 @@ function ColetaPage() {
   const [done, setDone] = useState(false);
   const [sessionId, setSessionId] = useState(1);
   const [lastSubmission, setLastSubmission] = useState<OutboxItem | null>(null);
+  const [signature, setSignature] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
 
   const [online, setOnline] = useState(
     typeof navigator === "undefined" ? true : navigator.onLine,
@@ -126,7 +128,6 @@ function ColetaPage() {
 
   useEffect(() => subscribeOutbox(setPending), []);
 
-  // Auto-flush whenever connectivity returns and there's a queue.
   useEffect(() => {
     if (online && pending.length > 0 && !syncing) {
       setSyncing(true);
@@ -142,6 +143,8 @@ function ColetaPage() {
   };
 
   const total = survey.questions.length;
+  const totalSteps = total + 1; // +1 for evidence step
+  const isEvidenceStep = step === total;
   const q = survey.questions[step];
 
   useEffect(() => {
@@ -156,11 +159,13 @@ function ColetaPage() {
     setSeconds(0);
     setDone(false);
     setLastSubmission(null);
+    setSignature(null);
+    setPhoto(null);
     setSessionId((s) => s + 1);
-    // ID do pesquisador permanece registrado nos bastidores
   };
 
   const canAdvance = useMemo(() => {
+    if (isEvidenceStep) return !!signature; // photo is optional
     if (!q) return false;
     const v = answers[q.id];
     if (q.type === "multi") return Array.isArray(v) && v.length > 0;
@@ -170,7 +175,7 @@ function ColetaPage() {
     }
     if (q.type === "text") return typeof v === "string" && v.trim().length > 0;
     return v !== undefined && v !== null && v !== "";
-  }, [answers, q]);
+  }, [answers, q, isEvidenceStep, signature]);
 
   const setAnswer = (val: unknown) => setAnswers((a) => ({ ...a, [q.id]: val }));
 
@@ -179,7 +184,7 @@ function ColetaPage() {
       surveyTitle: survey.title,
       interviewerId,
       elapsedSeconds: seconds,
-      answers,
+      answers: { ...answers, __signature: signature, __photo: photo },
     });
     setLastSubmission(item);
     setDone(true);
@@ -191,7 +196,7 @@ function ColetaPage() {
 
   const next = () => {
     if (!canAdvance) return;
-    if (step + 1 >= total) submit();
+    if (step + 1 >= totalSteps) submit();
     else setStep((s) => s + 1);
   };
   const prev = () => setStep((s) => Math.max(0, s - 1));
