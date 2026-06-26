@@ -204,7 +204,7 @@ function MiniKpi({
   );
 }
 
-function SurveyCard({ survey }: { survey: Survey }) {
+function SurveyCard({ survey, onDistribute }: { survey: Survey; onDistribute: () => void }) {
   return (
     <div className="rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
@@ -240,6 +240,15 @@ function SurveyCard({ survey }: { survey: Survey }) {
         <CardAction label="Resultados" />
         <CardAction label="QR / Link" variant="primary" />
       </div>
+
+      <button
+        type="button"
+        onClick={onDistribute}
+        className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-emerald-600 via-sky-600 to-indigo-600 px-3 py-2.5 text-[11px] font-bold uppercase tracking-wider text-white shadow-sm shadow-sky-600/20 transition-transform active:scale-[0.98]"
+      >
+        <span className="grid size-4 place-items-center rounded-sm bg-white/20 text-[10px]">⇪</span>
+        Distribuir Pesquisa
+      </button>
     </div>
   );
 }
