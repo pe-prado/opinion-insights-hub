@@ -148,8 +148,8 @@ function ColetaPage() {
   };
 
   const total = survey.questions.length;
-  const totalSteps = total + 1; // +1 for evidence step
-  const isEvidenceStep = step === total;
+  const totalSteps = isPublic ? total : total + 1; // evidence step only for field mode
+  const isEvidenceStep = !isPublic && step === total;
   const q = survey.questions[step];
 
   useEffect(() => {
