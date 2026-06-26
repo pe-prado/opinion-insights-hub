@@ -99,6 +99,7 @@ const statusTone: Record<SurveyStatus, string> = {
 function CreatorDashboard() {
   const [surveys] = useState<Survey[]>(initialSurveys);
   const [studioOpen, setStudioOpen] = useState(false);
+  const [distributeFor, setDistributeFor] = useState<Survey | null>(null);
 
   return (
     <div className="flex min-h-screen flex-col bg-bg text-slate-900">
@@ -166,13 +167,16 @@ function CreatorDashboard() {
 
           <div className="space-y-3">
             {surveys.map((s) => (
-              <SurveyCard key={s.id} survey={s} />
+              <SurveyCard key={s.id} survey={s} onDistribute={() => setDistributeFor(s)} />
             ))}
           </div>
         </section>
       </main>
 
       {studioOpen && <CreationStudio onClose={() => setStudioOpen(false)} />}
+      {distributeFor && (
+        <DistributionPanel survey={distributeFor} onClose={() => setDistributeFor(null)} />
+      )}
     </div>
   );
 }
