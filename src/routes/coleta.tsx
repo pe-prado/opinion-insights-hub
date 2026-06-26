@@ -99,6 +99,11 @@ function formatTimer(seconds: number) {
 }
 
 function ColetaPage() {
+  const [isPublic] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const s = new URLSearchParams(window.location.search);
+    return s.get("publico") === "1" || s.get("modo") === "publico" || s.has("utm_source");
+  });
   const [interviewerId] = useState(() => `PSQ-${Math.floor(Math.random() * 9000) + 1000}`);
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
@@ -143,8 +148,8 @@ function ColetaPage() {
   };
 
   const total = survey.questions.length;
-  const totalSteps = total + 1; // +1 for evidence step
-  const isEvidenceStep = step === total;
+  const totalSteps = isPublic ? total : total + 1; // evidence step only for field mode
+  const isEvidenceStep = !isPublic && step === total;
   const q = survey.questions[step];
 
   useEffect(() => {
@@ -202,65 +207,81 @@ function ColetaPage() {
   const prev = () => setStep((s) => Math.max(0, s - 1));
 
   return (
-    <div className="min-h-screen bg-slate-950 px-3 py-4 sm:px-6 sm:py-6">
+    <div
+      className={`min-h-screen px-3 py-4 sm:px-6 sm:py-6 ${
+        isPublic ? "bg-gradient-to-b from-emerald-50 via-white to-white" : "bg-slate-950"
+      }`}
+    >
       <div className="mx-auto w-full max-w-md">
-        {/* Tabs only visible in prototype */}
-        <div className="mb-4">
-          <TopTabs />
-        </div>
+        {/* Tabs only visible in field / prototype mode */}
+        {!isPublic && (
+          <div className="mb-4">
+            <TopTabs />
+          </div>
+        )}
 
-        {/* Connectivity / sync banner */}
-        <div
-          className={`mb-3 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[11px] font-semibold ${
-            online
-              ? pending.length > 0
-                ? "border-sky-400/40 bg-sky-400/10 text-sky-100"
-                : "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
-              : "border-amber-400/40 bg-amber-400/10 text-amber-200"
-          }`}
-        >
-          <span className="flex items-center gap-2">
-            <span
-              className={`size-2 rounded-full ${
-                online
-                  ? pending.length > 0
-                    ? "bg-sky-400 animate-pulse"
-                    : "bg-emerald-400"
-                  : "bg-amber-400 animate-pulse"
-              }`}
-            />
-            {online
-              ? pending.length > 0
-                ? "Online · Sincronizando…"
-                : "Online · Sincronizado"
-              : "Offline · Salvando no dispositivo"}
-          </span>
-          <span className="flex items-center gap-2 text-white/80">
-            <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px]">
-              {pending.length} na fila
+        {/* Connectivity / sync banner — hidden in public mode */}
+        {!isPublic && (
+          <div
+            className={`mb-3 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-[11px] font-semibold ${
+              online
+                ? pending.length > 0
+                  ? "border-sky-400/40 bg-sky-400/10 text-sky-100"
+                  : "border-emerald-500/40 bg-emerald-500/10 text-emerald-200"
+                : "border-amber-400/40 bg-amber-400/10 text-amber-200"
+            }`}
+          >
+            <span className="flex items-center gap-2">
+              <span
+                className={`size-2 rounded-full ${
+                  online
+                    ? pending.length > 0
+                      ? "bg-sky-400 animate-pulse"
+                      : "bg-emerald-400"
+                    : "bg-amber-400 animate-pulse"
+                }`}
+              />
+              {online
+                ? pending.length > 0
+                  ? "Online · Sincronizando…"
+                  : "Online · Sincronizado"
+                : "Offline · Salvando no dispositivo"}
             </span>
-            <button
-              type="button"
-              onClick={triggerSync}
-              disabled={!online || syncing || pending.length === 0}
-              className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] uppercase tracking-wider transition-colors hover:bg-white/20 disabled:opacity-40"
-            >
-              {syncing ? "Enviando…" : "Sincronizar"}
-            </button>
-          </span>
-        </div>
-
-        {/* Phone frame */}
-        <div className="overflow-hidden rounded-[2.25rem] border border-slate-800 bg-white shadow-2xl">
-          {/* Status bar */}
-          <div className="flex items-center justify-between bg-slate-900 px-5 py-2 text-[10px] font-semibold text-white/80">
-            <span>{new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>
-            <span className="flex items-center gap-1">
-              <span>{online ? "●●●" : "○○○"}</span>
-              <span>{online ? "4G" : "Offline"}</span>
-              <span>87%</span>
+            <span className="flex items-center gap-2 text-white/80">
+              <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[10px]">
+                {pending.length} na fila
+              </span>
+              <button
+                type="button"
+                onClick={triggerSync}
+                disabled={!online || syncing || pending.length === 0}
+                className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] uppercase tracking-wider transition-colors hover:bg-white/20 disabled:opacity-40"
+              >
+                {syncing ? "Enviando…" : "Sincronizar"}
+              </button>
             </span>
           </div>
+        )}
+
+        {/* Phone frame (clean card in public mode) */}
+        <div
+          className={`overflow-hidden bg-white shadow-2xl ${
+            isPublic
+              ? "rounded-3xl border border-emerald-100 shadow-emerald-900/5"
+              : "rounded-[2.25rem] border border-slate-800"
+          }`}
+        >
+          {/* Status bar — only in field mode (interviewer device chrome) */}
+          {!isPublic && (
+            <div className="flex items-center justify-between bg-slate-900 px-5 py-2 text-[10px] font-semibold text-white/80">
+              <span>{new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>
+              <span className="flex items-center gap-1">
+                <span>{online ? "●●●" : "○○○"}</span>
+                <span>{online ? "4G" : "Offline"}</span>
+                <span>87%</span>
+              </span>
+            </div>
+          )}
 
           {done ? (
             <ThankYou
@@ -272,23 +293,31 @@ function ColetaPage() {
               pendingCount={pending.length}
               syncing={syncing}
               onSync={triggerSync}
+              isPublic={isPublic}
             />
           ) : (
             <>
               {/* Header */}
               <header className="bg-gradient-to-br from-emerald-600 to-teal-700 px-5 pb-5 pt-4 text-white">
                 <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-white/70">
-                  <span>Demoscópio · Coleta</span>
-                  <span>ID {interviewerId}</span>
+                  <span className="flex items-center gap-1.5">
+                    <span className="grid size-5 place-items-center rounded-md bg-white/20 font-black">
+                      D
+                    </span>
+                    Demoscópio
+                  </span>
+                  {!isPublic && <span>ID {interviewerId}</span>}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={resetInterview}
-                  className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur transition-colors hover:bg-white/20"
-                >
-                  <span className="text-sm leading-none">↻</span> Iniciar nova entrevista
-                </button>
+                {!isPublic && (
+                  <button
+                    type="button"
+                    onClick={resetInterview}
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-white/10 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-white backdrop-blur transition-colors hover:bg-white/20"
+                  >
+                    <span className="text-sm leading-none">↻</span> Iniciar nova entrevista
+                  </button>
+                )}
 
                 <h1 className="mt-3 text-base font-black leading-snug">{survey.title}</h1>
 
@@ -298,9 +327,11 @@ function ColetaPage() {
                       ? `Evidências · etapa ${step + 1} de ${totalSteps}`
                       : `Pergunta ${step + 1} de ${total}`}
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-black/20 px-2 py-0.5 font-mono text-[11px]">
-                    <span className="text-white/70">⏱</span> {formatTimer(seconds)}
-                  </span>
+                  {!isPublic && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-black/20 px-2 py-0.5 font-mono text-[11px]">
+                      <span className="text-white/70">⏱</span> {formatTimer(seconds)}
+                    </span>
+                  )}
                 </div>
                 <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/20">
                   <div
@@ -364,8 +395,14 @@ function ColetaPage() {
           )}
         </div>
 
-        <p className="mt-3 text-center text-[10px] uppercase tracking-widest text-slate-500">
-          PWA · funciona offline · sincroniza ao reconectar
+        <p
+          className={`mt-3 text-center text-[10px] uppercase tracking-widest ${
+            isPublic ? "text-emerald-700/70" : "text-slate-500"
+          }`}
+        >
+          {isPublic
+            ? "Suas respostas são anônimas · Demoscópio"
+            : "PWA · funciona offline · sincroniza ao reconectar"}
         </p>
       </div>
     </div>
@@ -625,6 +662,7 @@ function ThankYou({
   pendingCount,
   syncing,
   onSync,
+  isPublic = false,
 }: {
   onRestart: () => void;
   interviewerId: string;
@@ -634,6 +672,7 @@ function ThankYou({
   pendingCount: number;
   syncing: boolean;
   onSync: () => void | Promise<void>;
+  isPublic?: boolean;
 }) {
   // The submission is "sent" once it leaves the outbox.
   const isQueued = submission ? pendingCount > 0 : false;
@@ -722,16 +761,25 @@ function ThankYou({
         </button>
       )}
 
-      <button
-        type="button"
-        onClick={onRestart}
-        className="mt-4 w-full rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg shadow-emerald-600/30 transition-all hover:bg-emerald-700"
-      >
-        Iniciar nova entrevista
-      </button>
-      <p className="mt-3 text-[10px] uppercase tracking-widest text-slate-400">
-        Modo entrevistador ativo
-      </p>
+      {!isPublic && (
+        <>
+          <button
+            type="button"
+            onClick={onRestart}
+            className="mt-4 w-full rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg shadow-emerald-600/30 transition-all hover:bg-emerald-700"
+          >
+            Iniciar nova entrevista
+          </button>
+          <p className="mt-3 text-[10px] uppercase tracking-widest text-slate-400">
+            Modo entrevistador ativo
+          </p>
+        </>
+      )}
+      {isPublic && (
+        <p className="mt-6 text-[11px] text-slate-500">
+          Você pode fechar esta janela. Obrigado pela sua participação cidadã.
+        </p>
+      )}
     </div>
   );
 }
