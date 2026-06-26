@@ -542,3 +542,140 @@ function NavItem({ label, active = false }: { label: string; active?: boolean })
     </div>
   );
 }
+
+/* ---------------- Digital Channels Pie + Duplicate Alert ---------------- */
+
+type ChannelSlice = {
+  key: string;
+  label: string;
+  value: number;
+  color: string;
+  swatch: string;
+  icon: React.ReactNode;
+};
+
+const channelSlices: ChannelSlice[] = [
+  {
+    key: "wa",
+    label: "WhatsApp",
+    value: 40,
+    color: "#25D366",
+    swatch: "bg-[#25D366]",
+    icon: <span className="grid size-4 place-items-center rounded-full bg-white/25 text-[9px] font-black text-white">W</span>,
+  },
+  {
+    key: "qr",
+    label: "QR Code",
+    value: 30,
+    color: "#0f172a",
+    swatch: "bg-slate-900",
+    icon: <span className="grid size-4 place-items-center rounded-sm bg-white/25 text-[9px] font-black text-white">▣</span>,
+  },
+  {
+    key: "email",
+    label: "E-mail",
+    value: 20,
+    color: "#6366f1",
+    swatch: "bg-indigo-500",
+    icon: <span className="grid size-4 place-items-center rounded bg-white/25 text-[9px] font-black text-white">✉</span>,
+  },
+  {
+    key: "sms",
+    label: "SMS",
+    value: 10,
+    color: "#a855f7",
+    swatch: "bg-violet-500",
+    icon: <span className="grid size-4 place-items-center rounded bg-white/25 text-[9px] font-black text-white">#</span>,
+  },
+];
+
+function DigitalChannelsSection() {
+  // Build pie via conic-gradient stops
+  let acc = 0;
+  const stops = channelSlices
+    .map((s) => {
+      const start = acc;
+      acc += s.value;
+      return `${s.color} ${start}% ${acc}%`;
+    })
+    .join(", ");
+
+  return (
+    <section>
+      <SectionHeader title="Distribuição Digital" trailing="último 24h" />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {/* Pie */}
+        <div className="rounded-2xl border border-slate-100 bg-surface p-4 shadow-sm">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+            Origem das Respostas Digitais
+          </p>
+          <div className="mt-3 flex items-center gap-4">
+            <div
+              className="relative size-28 shrink-0 rounded-full"
+              style={{ backgroundImage: `conic-gradient(${stops})` }}
+            >
+              <div className="absolute inset-3 grid place-items-center rounded-full bg-surface">
+                <div className="text-center">
+                  <p className="font-display text-base font-extrabold leading-none text-accent">
+                    2.4k
+                  </p>
+                  <p className="text-[8px] font-bold uppercase tracking-widest text-slate-400">
+                    coletas
+                  </p>
+                </div>
+              </div>
+            </div>
+            <ul className="flex-1 space-y-1.5">
+              {channelSlices.map((s) => (
+                <li key={s.key} className="flex items-center gap-2 text-[11px]">
+                  <span className={`grid size-5 place-items-center rounded-md ${s.swatch}`}>
+                    {s.icon}
+                  </span>
+                  <span className="flex-1 font-semibold text-accent">{s.label}</span>
+                  <span className="font-mono font-bold tabular-nums text-slate-600">
+                    {s.value}%
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        {/* Duplicate alert */}
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 shadow-sm">
+          <div className="flex items-start gap-3">
+            <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-rose-500 text-white shadow-md shadow-rose-500/30">
+              <span className="text-lg">⚠</span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-rose-600">
+                Segurança · Anti-Fraude
+              </p>
+              <p className="mt-0.5 font-display text-sm font-extrabold leading-tight text-rose-900">
+                17 tentativas de voto duplicado bloqueadas
+              </p>
+              <p className="mt-1 text-[11px] leading-relaxed text-rose-700/90">
+                Mesmo fingerprint / IP detectado em janela de 12 min. Respostas em quarentena
+                aguardando revisão manual.
+              </p>
+              <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
+                <DupStat label="IP" value="9" />
+                <DupStat label="Device" value="6" />
+                <DupStat label="Geo" value="2" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function DupStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border border-rose-200 bg-white/70 px-2 py-1.5">
+      <p className="text-[9px] font-bold uppercase tracking-widest text-rose-500">{label}</p>
+      <p className="font-display text-base font-extrabold tabular-nums text-rose-900">{value}</p>
+    </div>
+  );
+}
