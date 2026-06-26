@@ -755,16 +755,25 @@ function ThankYou({
         </button>
       )}
 
-      <button
-        type="button"
-        onClick={onRestart}
-        className="mt-4 w-full rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg shadow-emerald-600/30 transition-all hover:bg-emerald-700"
-      >
-        Iniciar nova entrevista
-      </button>
-      <p className="mt-3 text-[10px] uppercase tracking-widest text-slate-400">
-        Modo entrevistador ativo
-      </p>
+      {!isPublic && (
+        <>
+          <button
+            type="button"
+            onClick={onRestart}
+            className="mt-4 w-full rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg shadow-emerald-600/30 transition-all hover:bg-emerald-700"
+          >
+            Iniciar nova entrevista
+          </button>
+          <p className="mt-3 text-[10px] uppercase tracking-widest text-slate-400">
+            Modo entrevistador ativo
+          </p>
+        </>
+      )}
+      {isPublic && (
+        <p className="mt-6 text-[11px] text-slate-500">
+          Você pode fechar esta janela. Obrigado pela sua participação cidadã.
+        </p>
+      )}
     </div>
   );
 }
