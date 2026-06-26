@@ -224,6 +224,9 @@ function OperationsDashboard() {
           </div>
         </section>
 
+        {/* Digital channels + duplicate alert */}
+        <DigitalChannelsSection />
+
         {/* Researchers */}
         <section>
           <SectionHeader title="Produtividade em Campo" trailing={`${researchers.length} ativos`} />
