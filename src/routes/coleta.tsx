@@ -99,6 +99,11 @@ function formatTimer(seconds: number) {
 }
 
 function ColetaPage() {
+  const [isPublic] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const s = new URLSearchParams(window.location.search);
+    return s.get("publico") === "1" || s.get("modo") === "publico" || s.has("utm_source");
+  });
   const [interviewerId] = useState(() => `PSQ-${Math.floor(Math.random() * 9000) + 1000}`);
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
