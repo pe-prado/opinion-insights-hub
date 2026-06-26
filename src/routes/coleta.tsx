@@ -656,6 +656,7 @@ function ThankYou({
   pendingCount,
   syncing,
   onSync,
+  isPublic = false,
 }: {
   onRestart: () => void;
   interviewerId: string;
@@ -665,6 +666,7 @@ function ThankYou({
   pendingCount: number;
   syncing: boolean;
   onSync: () => void | Promise<void>;
+  isPublic?: boolean;
 }) {
   // The submission is "sent" once it leaves the outbox.
   const isQueued = submission ? pendingCount > 0 : false;
