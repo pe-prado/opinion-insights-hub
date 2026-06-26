@@ -395,8 +395,14 @@ function ColetaPage() {
           )}
         </div>
 
-        <p className="mt-3 text-center text-[10px] uppercase tracking-widest text-slate-500">
-          PWA · funciona offline · sincroniza ao reconectar
+        <p
+          className={`mt-3 text-center text-[10px] uppercase tracking-widest ${
+            isPublic ? "text-emerald-700/70" : "text-slate-500"
+          }`}
+        >
+          {isPublic
+            ? "Suas respostas são anônimas · Demoscópio"
+            : "PWA · funciona offline · sincroniza ao reconectar"}
         </p>
       </div>
     </div>
