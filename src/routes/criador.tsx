@@ -672,3 +672,253 @@ function renderPreview(type: QType) {
     </div>
   );
 }
+
+/* ---------------- Distribution Panel ---------------- */
+
+type Channel = "whatsapp" | "telegram" | "sms";
+
+const channelMeta: Record<
+  Channel,
+  { label: string; tag: string; brand: string; ring: string; icon: React.ReactNode }
+> = {
+  whatsapp: {
+    label: "WhatsApp",
+    tag: "wa",
+    brand: "bg-[#25D366] text-white",
+    ring: "ring-emerald-400/30",
+    icon: (
+      <span className="grid size-5 place-items-center rounded-full bg-white/20 font-black text-white">
+        W
+      </span>
+    ),
+  },
+  telegram: {
+    label: "Telegram",
+    tag: "tg",
+    brand: "bg-[#229ED9] text-white",
+    ring: "ring-sky-400/30",
+    icon: (
+      <span className="grid size-5 place-items-center rounded-full bg-white/20 font-black text-white">
+        ✈
+      </span>
+    ),
+  },
+  sms: {
+    label: "SMS",
+    tag: "sms",
+    brand: "bg-violet-600 text-white",
+    ring: "ring-violet-400/30",
+    icon: (
+      <span className="grid size-5 place-items-center rounded-md bg-white/20 font-black text-white">
+        ✉
+      </span>
+    ),
+  },
+};
+
+function buildLink(surveyId: number, channel: Channel) {
+  return `https://demoscopio.app/p/${surveyId}?utm_source=${channel}&utm_medium=link&utm_campaign=s${surveyId}&track=${channelMeta[channel].tag}`;
+}
+
+function FakeQR({ seed }: { seed: number }) {
+  // deterministic pseudo-random 21x21 grid
+  const N = 21;
+  const cells: boolean[] = [];
+  let x = (seed * 9301 + 49297) % 233280;
+  for (let i = 0; i < N * N; i++) {
+    x = (x * 9301 + 49297) % 233280;
+    cells.push(x / 233280 > 0.5);
+  }
+  const isFinder = (r: number, c: number) => {
+    const inSquare = (r0: number, c0: number) =>
+      r >= r0 && r < r0 + 7 && c >= c0 && c < c0 + 7;
+    return inSquare(0, 0) || inSquare(0, N - 7) || inSquare(N - 7, 0);
+  };
+  return (
+    <div
+      className="grid overflow-hidden rounded-lg bg-white p-2 shadow-inner"
+      style={{ gridTemplateColumns: `repeat(${N}, 1fr)`, gap: 1 }}
+    >
+      {cells.map((on, i) => {
+        const r = Math.floor(i / N);
+        const c = i % N;
+        const finder = isFinder(r, c);
+        let cls = "bg-white";
+        if (finder) {
+          const local = (rr: number, cc: number, base: { r: number; c: number }) => {
+            const lr = rr - base.r;
+            const lc = cc - base.c;
+            if (lr === 0 || lr === 6 || lc === 0 || lc === 6) return true;
+            if (lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4) return true;
+            return false;
+          };
+          const base =
+            r < 7 && c < 7
+              ? { r: 0, c: 0 }
+              : r < 7
+                ? { r: 0, c: N - 7 }
+                : { r: N - 7, c: 0 };
+          cls = local(r, c, base) ? "bg-slate-900" : "bg-white";
+        } else {
+          cls = on ? "bg-slate-900" : "bg-white";
+        }
+        return <span key={i} className={`aspect-square ${cls}`} />;
+      })}
+    </div>
+  );
+}
+
+function DistributionPanel({ survey, onClose }: { survey: Survey; onClose: () => void }) {
+  const [copied, setCopied] = useState<Channel | null>(null);
+  const [emails, setEmails] = useState("");
+  const [sent, setSent] = useState(false);
+
+  const copy = async (ch: Channel) => {
+    try {
+      await navigator.clipboard.writeText(buildLink(survey.id, ch));
+    } catch {
+      /* noop */
+    }
+    setCopied(ch);
+    setTimeout(() => setCopied(null), 1400);
+  };
+
+  const emailCount = emails
+    .split(/[\s,;\n]+/)
+    .map((e) => e.trim())
+    .filter((e) => /.+@.+\..+/.test(e)).length;
+
+  const sendEmails = () => {
+    if (emailCount === 0) return;
+    setSent(true);
+    setTimeout(() => setSent(false), 2200);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-bg">
+      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-surface/90 px-5 py-4 backdrop-blur-md">
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-slate-600 hover:bg-slate-100"
+        >
+          ← Fechar
+        </button>
+        <div className="text-center">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-primary">
+            Central de Distribuição
+          </p>
+          <p className="font-display text-sm font-extrabold text-accent">{survey.title}</p>
+        </div>
+        <div className="w-[58px]" />
+      </header>
+
+      <main className="flex-1 space-y-5 overflow-y-auto px-5 py-5 pb-24">
+        {/* Quick links */}
+        <section>
+          <SectionTitle>Links Rápidos</SectionTitle>
+          <p className="mb-3 text-[11px] text-slate-500">
+            Cada link gera tags UTM próprias para rastreamento por canal.
+          </p>
+          <div className="space-y-2">
+            {(Object.keys(channelMeta) as Channel[]).map((ch) => {
+              const meta = channelMeta[ch];
+              const link = buildLink(survey.id, ch);
+              const wasCopied = copied === ch;
+              return (
+                <div
+                  key={ch}
+                  className={`flex items-center gap-3 rounded-2xl border border-slate-200 bg-surface p-3 ring-1 ${meta.ring}`}
+                >
+                  <div className={`grid size-10 place-items-center rounded-xl ${meta.brand}`}>
+                    {meta.icon}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-accent">
+                      {meta.label}
+                    </p>
+                    <p className="truncate font-mono text-[10px] text-slate-500">{link}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => copy(ch)}
+                    className={`rounded-lg px-3 py-2 text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                      wasCopied
+                        ? "bg-success/15 text-success"
+                        : "bg-primary/10 text-primary hover:bg-primary/20"
+                    }`}
+                  >
+                    {wasCopied ? "Copiado ✓" : "Copiar"}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* QR Code */}
+        <section>
+          <SectionTitle>Gerador de QR Code</SectionTitle>
+          <div className="rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm">
+            <div className="mx-auto w-52">
+              <FakeQR seed={survey.id * 137 + 11} />
+            </div>
+            <p className="mt-3 text-center text-[11px] text-slate-500">
+              Aponte a câmera para responder a pesquisa {survey.id}.
+            </p>
+            <button
+              type="button"
+              className="mt-3 w-full rounded-xl bg-accent px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider text-bg hover:opacity-90"
+            >
+              ⬇ Baixar para Impressão (PNG)
+            </button>
+          </div>
+        </section>
+
+        {/* Email blaster */}
+        <section>
+          <SectionTitle>Disparador de E-mail</SectionTitle>
+          <div className="rounded-2xl border border-slate-200 bg-surface p-4 shadow-sm">
+            <label className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+              Lista de e-mails (separados por vírgula, espaço ou linha)
+            </label>
+            <textarea
+              value={emails}
+              onChange={(e) => setEmails(e.target.value)}
+              rows={4}
+              placeholder="ana@exemplo.com, bruno@exemplo.com&#10;carla@exemplo.com"
+              className="mt-1 w-full resize-none rounded-lg border border-slate-200 bg-bg px-3 py-2 font-mono text-xs text-slate-700 placeholder:text-slate-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            />
+            <div className="mt-2 flex items-center justify-between text-[10px] text-slate-500">
+              <span>
+                <span className="font-bold text-accent">{emailCount}</span> e-mail(s) válidos
+                detectados
+              </span>
+              <span className="rounded bg-slate-100 px-2 py-0.5 font-mono">utm_source=email</span>
+            </div>
+            <button
+              type="button"
+              onClick={sendEmails}
+              disabled={emailCount === 0}
+              className={`mt-3 w-full rounded-xl px-4 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-colors ${
+                sent
+                  ? "bg-success text-white"
+                  : "bg-primary text-primary-foreground hover:bg-primary/90 disabled:bg-slate-200 disabled:text-slate-400"
+              }`}
+            >
+              {sent ? `✓ ${emailCount} convites enviados` : "Enviar Links Únicos"}
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <h3 className="mb-2 font-display text-sm font-bold uppercase tracking-tight text-accent">
+      {children}
+    </h3>
+  );
+}
