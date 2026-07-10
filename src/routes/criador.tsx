@@ -81,10 +81,13 @@ const questionTypes: { id: QType; label: string; hint: string; icon: string }[] 
   { id: "yesno", label: "Sim / Não", hint: "Resposta binária", icon: "⊕" },
 ];
 
+type Stage = "screener" | "main";
+
 type Question = {
   id: number;
   type: QType;
   label: string;
+  stage: Stage;
   options?: string[];
   skipLogic?: boolean;
   skipMap?: Record<string, string>; // option -> next question id ("end" to finish)
