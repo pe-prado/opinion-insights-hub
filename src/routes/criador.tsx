@@ -284,6 +284,9 @@ function CreationStudio({ onClose }: { onClose: () => void }) {
   const [description, setDescription] = useState("");
   const [questions, setQuestions] = useState<Question[]>([]);
   const [picker, setPicker] = useState(false);
+  const [activeStage, setActiveStage] = useState<Stage>("screener");
+
+  const stageQuestions = questions.filter((q) => q.stage === activeStage);
 
   const addQuestion = (type: QType) => {
     const meta = questionTypes.find((q) => q.id === type)!;
@@ -293,17 +296,21 @@ function CreationStudio({ onClose }: { onClose: () => void }) {
         : type === "yesno"
           ? ["Sim", "Não"]
           : undefined;
-    setQuestions((prev) => [
-      ...prev,
-      {
-        id: Date.now(),
-        type,
-        label: `Pergunta ${prev.length + 1} · ${meta.label}`,
-        options: defaultOptions,
-        skipLogic: false,
-        skipMap: {},
-      },
-    ]);
+    setQuestions((prev) => {
+      const count = prev.filter((q) => q.stage === activeStage).length;
+      return [
+        ...prev,
+        {
+          id: Date.now(),
+          type,
+          stage: activeStage,
+          label: `Pergunta ${count + 1} · ${meta.label}`,
+          options: defaultOptions,
+          skipLogic: false,
+          skipMap: {},
+        },
+      ];
+    });
     setPicker(false);
   };
 
