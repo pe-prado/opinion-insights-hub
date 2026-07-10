@@ -34,8 +34,45 @@ type Question = {
   matrixCols?: string[];
 };
 
+const screenerQuestions: Question[] = [
+  {
+    id: "s1",
+    type: "single",
+    title: "Qual sua faixa etária?",
+    hint: "Selecione a faixa que melhor te representa.",
+    options: ["16–24 anos", "25–34 anos", "35–59 anos", "60 anos ou mais"],
+  },
+  {
+    id: "s2",
+    type: "single",
+    title: "Com qual raça / cor você se identifica?",
+    hint: "Autodeclaração — categorias IBGE.",
+    options: ["Branca", "Preta", "Parda", "Amarela", "Indígena", "Prefiro não responder"],
+  },
+  {
+    id: "s3",
+    type: "single",
+    title: "Com qual gênero você se identifica?",
+    options: ["Feminino", "Masculino", "Não-binário", "Prefiro não responder"],
+  },
+  {
+    id: "s4",
+    type: "single",
+    title: "Qual sua religião ou crença?",
+    options: [
+      "Católica",
+      "Evangélica",
+      "Espírita",
+      "Religião de matriz africana",
+      "Outra",
+      "Sem religião",
+    ],
+  },
+];
+
 const survey = {
   title: "Pesquisa de Satisfação — Transporte Público",
+  screener: screenerQuestions,
   questions: [
     {
       id: "q1",
@@ -88,6 +125,11 @@ const survey = {
       hint: "Sua resposta é anônima.",
     },
   ] satisfies Question[],
+};
+
+// Quotas already "cheias" — used by validator to simulate overflow
+const overQuotaScreener: Record<string, string[]> = {
+  s1: ["60 anos ou mais"], // cota 60+ estourada
 };
 
 type Answers = Record<string, unknown>;
