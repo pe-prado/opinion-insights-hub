@@ -190,7 +190,14 @@ function OperationsDashboard() {
 
         {/* Sampling Quotas */}
         <section>
-          <SectionHeader title="Cotas Amostrais" trailing={`${totalPct}% Total`} />
+          <SectionHeader
+            title="Cotas Amostrais · Screener (Q1)"
+            trailing={`${totalPct}% Total`}
+          />
+          <p className="-mt-2 mb-3 text-[11px] text-slate-500">
+            Cotas alimentadas exclusivamente pelas respostas do{" "}
+            <span className="font-bold text-accent">Questionário 1 · Qualificação</span>.
+          </p>
           <div className="space-y-3">
             {quotas.map((q, i) => {
               const pct = Math.min(100, Math.round((q.current / q.target) * 100));
@@ -221,6 +228,43 @@ function OperationsDashboard() {
                 </div>
               );
             })}
+          </div>
+
+          {/* Screener disqualification alert */}
+          <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm">
+            <div className="flex items-start gap-3">
+              <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-500 text-white shadow-md shadow-amber-500/30">
+                <span className="text-lg">⛔</span>
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-amber-700">
+                  Screener · Alerta de Cotas
+                </p>
+                <p className="mt-0.5 font-display text-sm font-extrabold leading-tight text-amber-900">
+                  128 respondentes desqualificados no Screener nas últimas 24h
+                </p>
+                <p className="mt-1 text-[11px] leading-relaxed text-amber-800/90">
+                  Cota estourada em <span className="font-bold">60+ anos</span> (72),{" "}
+                  <span className="font-bold">Feminino · SP</span> (39) e{" "}
+                  <span className="font-bold">Ensino Superior</span> (17). Ajuste a distribuição
+                  para reduzir descartes.
+                </p>
+                <div className="mt-2.5 grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-lg border border-amber-200 bg-white/70 px-2 py-1.5">
+                    <p className="text-[9px] font-bold uppercase tracking-widest text-amber-600">Idade</p>
+                    <p className="font-display text-base font-extrabold tabular-nums text-amber-900">72</p>
+                  </div>
+                  <div className="rounded-lg border border-amber-200 bg-white/70 px-2 py-1.5">
+                    <p className="text-[9px] font-bold uppercase tracking-widest text-amber-600">Gênero</p>
+                    <p className="font-display text-base font-extrabold tabular-nums text-amber-900">39</p>
+                  </div>
+                  <div className="rounded-lg border border-amber-200 bg-white/70 px-2 py-1.5">
+                    <p className="text-[9px] font-bold uppercase tracking-widest text-amber-600">Escol.</p>
+                    <p className="font-display text-base font-extrabold tabular-nums text-amber-900">17</p>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
