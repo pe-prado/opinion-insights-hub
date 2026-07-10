@@ -371,10 +371,24 @@ function ColetaPage() {
               onSync={triggerSync}
               isPublic={isPublic}
             />
+          ) : phase === "qualifying" ? (
+            <QualifyingTransition />
+          ) : phase === "disqualified" ? (
+            <DisqualifiedScreen
+              reason={disqualifyReason ?? "Não elegível para esta pesquisa."}
+              onRestart={resetInterview}
+              isPublic={isPublic}
+            />
           ) : (
             <>
               {/* Header */}
-              <header className="bg-gradient-to-br from-emerald-600 to-teal-700 px-5 pb-5 pt-4 text-white">
+              <header
+                className={`px-5 pb-5 pt-4 text-white ${
+                  isScreener
+                    ? "bg-gradient-to-br from-amber-500 to-orange-600"
+                    : "bg-gradient-to-br from-emerald-600 to-teal-700"
+                }`}
+              >
                 <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-white/70">
                   <span className="flex items-center gap-1.5">
                     <span className="grid size-5 place-items-center rounded-md bg-white/20 font-black">
@@ -395,7 +409,12 @@ function ColetaPage() {
                   </button>
                 )}
 
-                <h1 className="mt-3 text-base font-black leading-snug">{survey.title}</h1>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="rounded-full bg-white/20 px-2 py-0.5 text-[9px] font-black uppercase tracking-widest">
+                    {isScreener ? "Q1 · Qualificação" : "Q2 · Principal"}
+                  </span>
+                </div>
+                <h1 className="mt-2 text-base font-black leading-snug">{survey.title}</h1>
 
                 <div className="mt-4 flex items-center justify-between text-[11px] font-semibold text-white/90">
                   <span>
