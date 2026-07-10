@@ -147,6 +147,10 @@ function ColetaPage() {
     return s.get("publico") === "1" || s.get("modo") === "publico" || s.has("utm_source");
   });
   const [interviewerId] = useState(() => `PSQ-${Math.floor(Math.random() * 9000) + 1000}`);
+  const [phase, setPhase] = useState<"screener" | "qualifying" | "main" | "disqualified">(
+    "screener",
+  );
+  const [disqualifyReason, setDisqualifyReason] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
   const [seconds, setSeconds] = useState(0);
@@ -189,18 +193,22 @@ function ColetaPage() {
     setSyncing(false);
   };
 
-  const total = survey.questions.length;
-  const totalSteps = isPublic ? total : total + 1; // evidence step only for field mode
-  const isEvidenceStep = !isPublic && step === total;
-  const q = survey.questions[step];
+  const isScreener = phase === "screener";
+  const activeList = isScreener ? survey.screener : survey.questions;
+  const total = activeList.length;
+  const totalSteps = isScreener || isPublic ? total : total + 1; // evidence only in main + field
+  const isEvidenceStep = phase === "main" && !isPublic && step === total;
+  const q = activeList[step];
 
   useEffect(() => {
-    if (done) return;
+    if (done || phase === "qualifying" || phase === "disqualified") return;
     const t = setInterval(() => setSeconds((s) => s + 1), 1000);
     return () => clearInterval(t);
-  }, [done, sessionId]);
+  }, [done, sessionId, phase]);
 
   const resetInterview = () => {
+    setPhase("screener");
+    setDisqualifyReason(null);
     setStep(0);
     setAnswers({});
     setSeconds(0);
@@ -212,7 +220,7 @@ function ColetaPage() {
   };
 
   const canAdvance = useMemo(() => {
-    if (isEvidenceStep) return !!signature; // photo is optional
+    if (isEvidenceStep) return !!signature;
     if (!q) return false;
     const v = answers[q.id];
     if (q.type === "multi") return Array.isArray(v) && v.length > 0;
@@ -241,8 +249,34 @@ function ColetaPage() {
     }
   };
 
+  const runScreenerValidator = () => {
+    // Simulated quota validator: if any screener answer matches an overflowed quota, disqualify.
+    for (const [qid, overflowedValues] of Object.entries(overQuotaScreener)) {
+      const v = answers[qid];
+      if (typeof v === "string" && overflowedValues.includes(v)) {
+        setDisqualifyReason(`Cota estourada para "${v}". Já atingimos o limite para esse perfil.`);
+        setPhase("disqualified");
+        return;
+      }
+    }
+    setPhase("qualifying");
+    // Nice transition then move to main
+    setTimeout(() => {
+      setPhase("main");
+      setStep(0);
+    }, 1800);
+  };
+
   const next = () => {
     if (!canAdvance) return;
+    if (isScreener) {
+      if (step + 1 >= total) {
+        runScreenerValidator();
+      } else {
+        setStep((s) => s + 1);
+      }
+      return;
+    }
     if (step + 1 >= totalSteps) submit();
     else setStep((s) => s + 1);
   };
