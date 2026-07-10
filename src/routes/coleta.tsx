@@ -474,15 +474,23 @@ function ColetaPage() {
                     type="button"
                     onClick={next}
                     disabled={!canAdvance}
-                    className="flex-1 rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg shadow-emerald-600/30 transition-all hover:bg-emerald-700 disabled:bg-slate-300 disabled:shadow-none"
+                    className={`flex-1 rounded-2xl px-4 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg transition-all disabled:bg-slate-300 disabled:shadow-none ${
+                      isScreener
+                        ? "bg-amber-500 shadow-amber-500/30 hover:bg-amber-600"
+                        : "bg-emerald-600 shadow-emerald-600/30 hover:bg-emerald-700"
+                    }`}
                   >
-                    {step + 1 === totalSteps
-                      ? "Enviar respostas"
-                      : isEvidenceStep
-                        ? "Avançar →"
-                        : step + 1 === total
-                          ? "Evidências →"
-                          : "Avançar →"}
+                    {isScreener
+                      ? step + 1 === total
+                        ? "Validar qualificação →"
+                        : "Avançar →"
+                      : step + 1 === totalSteps
+                        ? "Enviar respostas"
+                        : isEvidenceStep
+                          ? "Avançar →"
+                          : step + 1 === total
+                            ? "Evidências →"
+                            : "Avançar →"}
                   </button>
                 </div>
               </div>
