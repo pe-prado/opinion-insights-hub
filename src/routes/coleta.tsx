@@ -34,8 +34,45 @@ type Question = {
   matrixCols?: string[];
 };
 
+const screenerQuestions: Question[] = [
+  {
+    id: "s1",
+    type: "single",
+    title: "Qual sua faixa etária?",
+    hint: "Selecione a faixa que melhor te representa.",
+    options: ["16–24 anos", "25–34 anos", "35–59 anos", "60 anos ou mais"],
+  },
+  {
+    id: "s2",
+    type: "single",
+    title: "Com qual raça / cor você se identifica?",
+    hint: "Autodeclaração — categorias IBGE.",
+    options: ["Branca", "Preta", "Parda", "Amarela", "Indígena", "Prefiro não responder"],
+  },
+  {
+    id: "s3",
+    type: "single",
+    title: "Com qual gênero você se identifica?",
+    options: ["Feminino", "Masculino", "Não-binário", "Prefiro não responder"],
+  },
+  {
+    id: "s4",
+    type: "single",
+    title: "Qual sua religião ou crença?",
+    options: [
+      "Católica",
+      "Evangélica",
+      "Espírita",
+      "Religião de matriz africana",
+      "Outra",
+      "Sem religião",
+    ],
+  },
+];
+
 const survey = {
   title: "Pesquisa de Satisfação — Transporte Público",
+  screener: screenerQuestions,
   questions: [
     {
       id: "q1",
@@ -90,6 +127,11 @@ const survey = {
   ] satisfies Question[],
 };
 
+// Quotas already "cheias" — used by validator to simulate overflow
+const overQuotaScreener: Record<string, string[]> = {
+  s1: ["60 anos ou mais"], // cota 60+ estourada
+};
+
 type Answers = Record<string, unknown>;
 
 function formatTimer(seconds: number) {
@@ -105,6 +147,10 @@ function ColetaPage() {
     return s.get("publico") === "1" || s.get("modo") === "publico" || s.has("utm_source");
   });
   const [interviewerId] = useState(() => `PSQ-${Math.floor(Math.random() * 9000) + 1000}`);
+  const [phase, setPhase] = useState<"screener" | "qualifying" | "main" | "disqualified">(
+    "screener",
+  );
+  const [disqualifyReason, setDisqualifyReason] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
   const [seconds, setSeconds] = useState(0);
@@ -147,18 +193,22 @@ function ColetaPage() {
     setSyncing(false);
   };
 
-  const total = survey.questions.length;
-  const totalSteps = isPublic ? total : total + 1; // evidence step only for field mode
-  const isEvidenceStep = !isPublic && step === total;
-  const q = survey.questions[step];
+  const isScreener = phase === "screener";
+  const activeList = isScreener ? survey.screener : survey.questions;
+  const total = activeList.length;
+  const totalSteps = isScreener || isPublic ? total : total + 1; // evidence only in main + field
+  const isEvidenceStep = phase === "main" && !isPublic && step === total;
+  const q = activeList[step];
 
   useEffect(() => {
-    if (done) return;
+    if (done || phase === "qualifying" || phase === "disqualified") return;
     const t = setInterval(() => setSeconds((s) => s + 1), 1000);
     return () => clearInterval(t);
-  }, [done, sessionId]);
+  }, [done, sessionId, phase]);
 
   const resetInterview = () => {
+    setPhase("screener");
+    setDisqualifyReason(null);
     setStep(0);
     setAnswers({});
     setSeconds(0);
@@ -170,7 +220,7 @@ function ColetaPage() {
   };
 
   const canAdvance = useMemo(() => {
-    if (isEvidenceStep) return !!signature; // photo is optional
+    if (isEvidenceStep) return !!signature;
     if (!q) return false;
     const v = answers[q.id];
     if (q.type === "multi") return Array.isArray(v) && v.length > 0;
@@ -199,8 +249,34 @@ function ColetaPage() {
     }
   };
 
+  const runScreenerValidator = () => {
+    // Simulated quota validator: if any screener answer matches an overflowed quota, disqualify.
+    for (const [qid, overflowedValues] of Object.entries(overQuotaScreener)) {
+      const v = answers[qid];
+      if (typeof v === "string" && overflowedValues.includes(v)) {
+        setDisqualifyReason(`Cota estourada para "${v}". Já atingimos o limite para esse perfil.`);
+        setPhase("disqualified");
+        return;
+      }
+    }
+    setPhase("qualifying");
+    // Nice transition then move to main
+    setTimeout(() => {
+      setPhase("main");
+      setStep(0);
+    }, 1800);
+  };
+
   const next = () => {
     if (!canAdvance) return;
+    if (isScreener) {
+      if (step + 1 >= total) {
+        runScreenerValidator();
+      } else {
+        setStep((s) => s + 1);
+      }
+      return;
+    }
     if (step + 1 >= totalSteps) submit();
     else setStep((s) => s + 1);
   };
@@ -295,10 +371,24 @@ function ColetaPage() {
               onSync={triggerSync}
               isPublic={isPublic}
             />
+          ) : phase === "qualifying" ? (
+            <QualifyingTransition />
+          ) : phase === "disqualified" ? (
+            <DisqualifiedScreen
+              reason={disqualifyReason ?? "Não elegível para esta pesquisa."}
+              onRestart={resetInterview}
+              isPublic={isPublic}
+            />
           ) : (
             <>
               {/* Header */}
-              <header className="bg-gradient-to-br from-emerald-600 to-teal-700 px-5 pb-5 pt-4 text-white">
+              <header
+                className={`px-5 pb-5 pt-4 text-white ${
+                  isScreener
+                    ? "bg-gradient-to-br from-amber-500 to-orange-600"
+                    : "bg-gradient-to-br from-emerald-600 to-teal-700"
+                }`}
+              >
                 <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-white/70">
                   <span className="flex items-center gap-1.5">
                     <span className="grid size-5 place-items-center rounded-md bg-white/20 font-black">
@@ -319,7 +409,12 @@ function ColetaPage() {
                   </button>
                 )}
 
-                <h1 className="mt-3 text-base font-black leading-snug">{survey.title}</h1>
+                <div className="mt-3 flex items-center gap-2">
+                  <span className="rounded-full bg-white/20 px-2 py-0.5 text-[9px] font-black uppercase tracking-widest">
+                    {isScreener ? "Q1 · Qualificação" : "Q2 · Principal"}
+                  </span>
+                </div>
+                <h1 className="mt-2 text-base font-black leading-snug">{survey.title}</h1>
 
                 <div className="mt-4 flex items-center justify-between text-[11px] font-semibold text-white/90">
                   <span>
@@ -379,15 +474,23 @@ function ColetaPage() {
                     type="button"
                     onClick={next}
                     disabled={!canAdvance}
-                    className="flex-1 rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg shadow-emerald-600/30 transition-all hover:bg-emerald-700 disabled:bg-slate-300 disabled:shadow-none"
+                    className={`flex-1 rounded-2xl px-4 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg transition-all disabled:bg-slate-300 disabled:shadow-none ${
+                      isScreener
+                        ? "bg-amber-500 shadow-amber-500/30 hover:bg-amber-600"
+                        : "bg-emerald-600 shadow-emerald-600/30 hover:bg-emerald-700"
+                    }`}
                   >
-                    {step + 1 === totalSteps
-                      ? "Enviar respostas"
-                      : isEvidenceStep
-                        ? "Avançar →"
-                        : step + 1 === total
-                          ? "Evidências →"
-                          : "Avançar →"}
+                    {isScreener
+                      ? step + 1 === total
+                        ? "Validar qualificação →"
+                        : "Avançar →"
+                      : step + 1 === totalSteps
+                        ? "Enviar respostas"
+                        : isEvidenceStep
+                          ? "Avançar →"
+                          : step + 1 === total
+                            ? "Evidências →"
+                            : "Avançar →"}
                   </button>
                 </div>
               </div>
@@ -936,6 +1039,76 @@ function EvidenceStep({
         <span className="text-base">📍</span>
         <span>Geolocalização capturada automaticamente em segundo plano.</span>
       </div>
+    </div>
+  );
+}
+
+function QualifyingTransition() {
+  return (
+    <div className="flex flex-col items-center justify-center gap-4 bg-gradient-to-br from-amber-50 via-white to-emerald-50 px-6 py-20 text-center">
+      <div className="relative">
+        <div className="absolute inset-0 animate-ping rounded-full bg-emerald-400/40" />
+        <div className="relative grid size-20 place-items-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-2xl shadow-emerald-500/40">
+          <span className="text-3xl">✓</span>
+        </div>
+      </div>
+      <div>
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-amber-600">
+          Validando qualificação…
+        </p>
+        <h2 className="mt-2 text-xl font-black leading-tight text-slate-900">
+          Perfil compatível — você foi selecionado(a)!
+        </h2>
+        <p className="mt-2 text-sm text-slate-600">
+          Passando ao Questionário Principal em instantes.
+        </p>
+      </div>
+      <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-emerald-700">
+        <span className="inline-block size-1.5 animate-pulse rounded-full bg-emerald-500" />
+        Q1 · Screener → Q2 · Principal
+      </div>
+    </div>
+  );
+}
+
+function DisqualifiedScreen({
+  reason,
+  onRestart,
+  isPublic,
+}: {
+  reason: string;
+  onRestart: () => void;
+  isPublic: boolean;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+      <div className="grid size-20 place-items-center rounded-full bg-amber-100 text-amber-600">
+        <span className="text-4xl">⛔</span>
+      </div>
+      <p className="mt-6 text-[10px] font-black uppercase tracking-[0.3em] text-amber-600">
+        Encerrado no Screener
+      </p>
+      <h2 className="mt-1 text-xl font-black text-slate-900">
+        Obrigado pela sua participação!
+      </h2>
+      <p className="mt-3 text-sm text-slate-600">
+        No momento, seu perfil não se encaixa nas cotas disponíveis desta pesquisa.
+      </p>
+      <div className="mt-4 w-full rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-left text-[11px] font-semibold text-amber-800">
+        <p className="text-[9px] font-black uppercase tracking-widest text-amber-600">
+          Motivo simulado
+        </p>
+        <p className="mt-1 leading-snug">{reason}</p>
+      </div>
+      {!isPublic && (
+        <button
+          type="button"
+          onClick={onRestart}
+          className="mt-6 w-full rounded-2xl bg-slate-900 px-4 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg transition-all hover:bg-slate-800"
+        >
+          Iniciar nova entrevista
+        </button>
+      )}
     </div>
   );
 }

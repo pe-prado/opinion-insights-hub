@@ -81,10 +81,13 @@ const questionTypes: { id: QType; label: string; hint: string; icon: string }[] 
   { id: "yesno", label: "Sim / Não", hint: "Resposta binária", icon: "⊕" },
 ];
 
+type Stage = "screener" | "main";
+
 type Question = {
   id: number;
   type: QType;
   label: string;
+  stage: Stage;
   options?: string[];
   skipLogic?: boolean;
   skipMap?: Record<string, string>; // option -> next question id ("end" to finish)
@@ -281,6 +284,9 @@ function CreationStudio({ onClose }: { onClose: () => void }) {
   const [description, setDescription] = useState("");
   const [questions, setQuestions] = useState<Question[]>([]);
   const [picker, setPicker] = useState(false);
+  const [activeStage, setActiveStage] = useState<Stage>("screener");
+
+  const stageQuestions = questions.filter((q) => q.stage === activeStage);
 
   const addQuestion = (type: QType) => {
     const meta = questionTypes.find((q) => q.id === type)!;
@@ -290,17 +296,21 @@ function CreationStudio({ onClose }: { onClose: () => void }) {
         : type === "yesno"
           ? ["Sim", "Não"]
           : undefined;
-    setQuestions((prev) => [
-      ...prev,
-      {
-        id: Date.now(),
-        type,
-        label: `Pergunta ${prev.length + 1} · ${meta.label}`,
-        options: defaultOptions,
-        skipLogic: false,
-        skipMap: {},
-      },
-    ]);
+    setQuestions((prev) => {
+      const count = prev.filter((q) => q.stage === activeStage).length;
+      return [
+        ...prev,
+        {
+          id: Date.now(),
+          type,
+          stage: activeStage,
+          label: `Pergunta ${count + 1} · ${meta.label}`,
+          options: defaultOptions,
+          skipLogic: false,
+          skipMap: {},
+        },
+      ];
+    });
     setPicker(false);
   };
 
@@ -361,33 +371,80 @@ function CreationStudio({ onClose }: { onClose: () => void }) {
         </section>
 
         <section>
+          {/* Stage tabs */}
+          <div className="mb-3 grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-slate-100 p-1">
+            {(
+              [
+                { id: "screener" as Stage, title: "Aba 1 · Qualificação", hint: "Screener" },
+                { id: "main" as Stage, title: "Aba 2 · Principal", hint: "Pesquisa" },
+              ]
+            ).map((t) => {
+              const active = activeStage === t.id;
+              const count = questions.filter((q) => q.stage === t.id).length;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setActiveStage(t.id)}
+                  className={`flex flex-col items-start rounded-xl px-3 py-2 text-left transition-all ${
+                    active
+                      ? t.id === "screener"
+                        ? "bg-amber-500 text-white shadow-sm shadow-amber-500/30"
+                        : "bg-primary text-primary-foreground shadow-sm shadow-primary/30"
+                      : "text-slate-500 hover:bg-white/60"
+                  }`}
+                >
+                  <span className="text-[9px] font-bold uppercase tracking-widest opacity-80">
+                    {t.hint}
+                  </span>
+                  <span className="text-[11px] font-extrabold leading-tight">{t.title}</span>
+                  <span className={`mt-1 rounded px-1.5 py-0.5 text-[9px] font-bold ${active ? "bg-white/25" : "bg-slate-200 text-slate-500"}`}>
+                    {count} pergunta{count === 1 ? "" : "s"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className={`mb-3 flex items-start gap-2 rounded-xl border px-3 py-2 text-[11px] leading-snug ${
+            activeStage === "screener"
+              ? "border-amber-200 bg-amber-50 text-amber-800"
+              : "border-primary/20 bg-primary/5 text-primary"
+          }`}>
+            <span className="mt-0.5">{activeStage === "screener" ? "🎯" : "📊"}</span>
+            <span>
+              {activeStage === "screener"
+                ? "Perguntas de perfil (raça/cor, religião, faixa etária…) usadas para validar cotas antes de liberar a pesquisa principal."
+                : "Questionário principal — respondido apenas por quem passou pelo screener."}
+            </span>
+          </div>
+
           <div className="mb-3 flex items-center justify-between">
             <h2 className="font-display text-sm font-bold uppercase tracking-tight text-accent">
               Perguntas
             </h2>
             <span className="rounded bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-500">
-              {questions.length}
+              {stageQuestions.length}
             </span>
           </div>
 
           <div className="space-y-3">
-            {questions.length === 0 && (
+            {stageQuestions.length === 0 && (
               <div className="rounded-2xl border border-dashed border-slate-200 bg-surface/60 p-6 text-center">
                 <p className="text-xs text-slate-500">
-                  Nenhuma pergunta ainda. Comece adicionando uma abaixo.
+                  Nenhuma pergunta nesta aba ainda. Comece adicionando uma abaixo.
                 </p>
               </div>
             )}
 
-            {questions.map((q, i) => (
+            {stageQuestions.map((q, i) => (
               <QuestionPreview
                 key={q.id}
                 q={q}
                 index={i + 1}
-                allQuestions={questions}
+                allQuestions={stageQuestions}
                 onUpdate={(patch) => updateQuestion(q.id, patch)}
               />
-
             ))}
           </div>
 
@@ -396,7 +453,7 @@ function CreationStudio({ onClose }: { onClose: () => void }) {
             onClick={() => setPicker(true)}
             className="mt-4 w-full rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 px-4 py-4 text-sm font-bold text-primary transition-colors hover:bg-primary/10"
           >
-            + Adicionar Pergunta
+            + Adicionar Pergunta ({activeStage === "screener" ? "Qualificação" : "Principal"})
           </button>
         </section>
       </main>

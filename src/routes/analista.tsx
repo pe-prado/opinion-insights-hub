@@ -336,64 +336,143 @@ function FiltersPanel() {
   const [gender, setGender] = useState("all");
   const [age, setAge] = useState("all");
   const [region, setRegion] = useState("all");
+  const [race, setRace] = useState("all");
+  const [religion, setReligion] = useState("all");
+
+  const activeCross =
+    (race !== "all" ? 1 : 0) +
+    (religion !== "all" ? 1 : 0) +
+    (gender !== "all" ? 1 : 0) +
+    (age !== "all" ? 1 : 0);
 
   return (
     <div className="rounded-2xl border border-slate-200 bg-accent p-4 text-white shadow-sm">
       <div className="flex items-center justify-between">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-white/60">
-          Filtros avançados
-        </p>
-        <button className="text-[10px] font-bold uppercase tracking-wider text-white/60 hover:text-white">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-white/60">
+            Cruzamentos Q1 × Q2
+          </p>
+          <p className="text-[10px] text-white/50">
+            Filtre gráficos do <span className="font-bold text-white">Principal</span> pelo perfil coletado no <span className="font-bold text-amber-300">Screener</span>.
+          </p>
+        </div>
+        <button
+          onClick={() => {
+            setGender("all"); setAge("all"); setRegion("all"); setRace("all"); setReligion("all");
+          }}
+          className="text-[10px] font-bold uppercase tracking-wider text-white/60 hover:text-white"
+        >
           limpar
         </button>
       </div>
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <FilterSelect
-          label="Período"
-          value={period}
-          onChange={setPeriod}
-          options={[
-            { v: "7d", l: "Últimos 7 dias" },
-            { v: "30d", l: "Últimos 30 dias" },
-            { v: "90d", l: "Últimos 90 dias" },
-          ]}
-        />
-        <FilterSelect
-          label="Gênero"
-          value={gender}
-          onChange={setGender}
-          options={[
-            { v: "all", l: "Todos" },
-            { v: "f", l: "Feminino" },
-            { v: "m", l: "Masculino" },
-            { v: "o", l: "Outro" },
-          ]}
-        />
-        <FilterSelect
-          label="Faixa etária"
-          value={age}
-          onChange={setAge}
-          options={[
-            { v: "all", l: "Todas" },
-            { v: "16-24", l: "16–24" },
-            { v: "25-39", l: "25–39" },
-            { v: "40-59", l: "40–59" },
-            { v: "60+", l: "60+" },
-          ]}
-        />
-        <FilterSelect
-          label="Região"
-          value={region}
-          onChange={setRegion}
-          options={[
-            { v: "all", l: "Todas" },
-            { v: "n", l: "Norte" },
-            { v: "ne", l: "Nordeste" },
-            { v: "co", l: "Centro-Oeste" },
-            { v: "se", l: "Sudeste" },
-            { v: "s", l: "Sul" },
-          ]}
-        />
+
+      <div className="mt-3 space-y-3">
+        <div>
+          <p className="mb-1.5 flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-amber-300">
+            <span className="inline-block size-1.5 rounded-full bg-amber-400" />
+            Screener (Q1)
+            {activeCross > 0 && (
+              <span className="rounded-full bg-amber-400/20 px-1.5 py-0.5 font-bold text-amber-200">
+                {activeCross} ativo{activeCross === 1 ? "" : "s"}
+              </span>
+            )}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <FilterSelect
+              label="Raça / Cor"
+              value={race}
+              onChange={setRace}
+              options={[
+                { v: "all", l: "Todas" },
+                { v: "branca", l: "Branca" },
+                { v: "preta", l: "Preta" },
+                { v: "parda", l: "Parda" },
+                { v: "amarela", l: "Amarela" },
+                { v: "indigena", l: "Indígena" },
+              ]}
+            />
+            <FilterSelect
+              label="Religião"
+              value={religion}
+              onChange={setReligion}
+              options={[
+                { v: "all", l: "Todas" },
+                { v: "cat", l: "Católica" },
+                { v: "ev", l: "Evangélica" },
+                { v: "esp", l: "Espírita" },
+                { v: "afro", l: "Matriz africana" },
+                { v: "sem", l: "Sem religião" },
+                { v: "outra", l: "Outra" },
+              ]}
+            />
+            <FilterSelect
+              label="Gênero"
+              value={gender}
+              onChange={setGender}
+              options={[
+                { v: "all", l: "Todos" },
+                { v: "f", l: "Feminino" },
+                { v: "m", l: "Masculino" },
+                { v: "o", l: "Outro" },
+              ]}
+            />
+            <FilterSelect
+              label="Faixa etária"
+              value={age}
+              onChange={setAge}
+              options={[
+                { v: "all", l: "Todas" },
+                { v: "16-24", l: "16–24" },
+                { v: "25-39", l: "25–39" },
+                { v: "40-59", l: "40–59" },
+                { v: "60+", l: "60+" },
+              ]}
+            />
+          </div>
+        </div>
+
+        <div>
+          <p className="mb-1.5 flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-emerald-300">
+            <span className="inline-block size-1.5 rounded-full bg-emerald-400" />
+            Contexto (Principal · Q2)
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <FilterSelect
+              label="Período"
+              value={period}
+              onChange={setPeriod}
+              options={[
+                { v: "7d", l: "Últimos 7 dias" },
+                { v: "30d", l: "Últimos 30 dias" },
+                { v: "90d", l: "Últimos 90 dias" },
+              ]}
+            />
+            <FilterSelect
+              label="Região"
+              value={region}
+              onChange={setRegion}
+              options={[
+                { v: "all", l: "Todas" },
+                { v: "n", l: "Norte" },
+                { v: "ne", l: "Nordeste" },
+                { v: "co", l: "Centro-Oeste" },
+                { v: "se", l: "Sudeste" },
+                { v: "s", l: "Sul" },
+              ]}
+            />
+          </div>
+        </div>
+
+        {activeCross > 0 && (
+          <div className="rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-[10px] leading-snug text-amber-100">
+            🔀 Exibindo o <span className="font-bold">Questionário Principal</span> cruzado com{" "}
+            {race !== "all" && <span className="font-bold">raça {race} </span>}
+            {religion !== "all" && <span className="font-bold">· religião {religion} </span>}
+            {gender !== "all" && <span className="font-bold">· gênero {gender} </span>}
+            {age !== "all" && <span className="font-bold">· idade {age} </span>}
+            do Screener.
+          </div>
+        )}
       </div>
     </div>
   );
