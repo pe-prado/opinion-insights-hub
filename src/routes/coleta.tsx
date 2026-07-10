@@ -1042,3 +1042,73 @@ function EvidenceStep({
     </div>
   );
 }
+
+function QualifyingTransition() {
+  return (
+    <div className="flex flex-col items-center justify-center gap-4 bg-gradient-to-br from-amber-50 via-white to-emerald-50 px-6 py-20 text-center">
+      <div className="relative">
+        <div className="absolute inset-0 animate-ping rounded-full bg-emerald-400/40" />
+        <div className="relative grid size-20 place-items-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-2xl shadow-emerald-500/40">
+          <span className="text-3xl">✓</span>
+        </div>
+      </div>
+      <div>
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-amber-600">
+          Validando qualificação…
+        </p>
+        <h2 className="mt-2 text-xl font-black leading-tight text-slate-900">
+          Perfil compatível — você foi selecionado(a)!
+        </h2>
+        <p className="mt-2 text-sm text-slate-600">
+          Passando ao Questionário Principal em instantes.
+        </p>
+      </div>
+      <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-emerald-700">
+        <span className="inline-block size-1.5 animate-pulse rounded-full bg-emerald-500" />
+        Q1 · Screener → Q2 · Principal
+      </div>
+    </div>
+  );
+}
+
+function DisqualifiedScreen({
+  reason,
+  onRestart,
+  isPublic,
+}: {
+  reason: string;
+  onRestart: () => void;
+  isPublic: boolean;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+      <div className="grid size-20 place-items-center rounded-full bg-amber-100 text-amber-600">
+        <span className="text-4xl">⛔</span>
+      </div>
+      <p className="mt-6 text-[10px] font-black uppercase tracking-[0.3em] text-amber-600">
+        Encerrado no Screener
+      </p>
+      <h2 className="mt-1 text-xl font-black text-slate-900">
+        Obrigado pela sua participação!
+      </h2>
+      <p className="mt-3 text-sm text-slate-600">
+        No momento, seu perfil não se encaixa nas cotas disponíveis desta pesquisa.
+      </p>
+      <div className="mt-4 w-full rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-left text-[11px] font-semibold text-amber-800">
+        <p className="text-[9px] font-black uppercase tracking-widest text-amber-600">
+          Motivo simulado
+        </p>
+        <p className="mt-1 leading-snug">{reason}</p>
+      </div>
+      {!isPublic && (
+        <button
+          type="button"
+          onClick={onRestart}
+          className="mt-6 w-full rounded-2xl bg-slate-900 px-4 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg transition-all hover:bg-slate-800"
+        >
+          Iniciar nova entrevista
+        </button>
+      )}
+    </div>
+  );
+}
