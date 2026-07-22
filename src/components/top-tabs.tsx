@@ -76,14 +76,14 @@ export function TopTabs() {
       </div>
 
       {/* Tabs visible for the simulated role */}
-      <div className="flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-slate-100/70 p-1 sm:overflow-visible">
+      <div className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-slate-100/70 p-1 sm:flex sm:overflow-visible">
         {tabs.map((t) => {
           const active = pathname === t.to;
           return (
             <Link
               key={t.to}
               to={t.to}
-              className={`shrink-0 rounded-lg px-3 py-1.5 text-center text-[11px] font-bold uppercase tracking-wide transition-colors sm:flex-1 ${
+              className={`rounded-lg px-3 py-1.5 text-center text-[11px] font-bold uppercase tracking-wide transition-colors sm:flex-1 ${
                 active ? "bg-surface text-accent shadow-sm" : "text-slate-500 hover:text-accent"
               }`}
             >
