@@ -73,13 +73,13 @@ function AdminPage() {
       <Header />
 
       <main className="flex-1 space-y-6 px-5 py-6 pb-20">
-        <nav className="flex gap-1 rounded-xl border border-slate-200 bg-surface p-1 shadow-sm">
+        <nav className="grid grid-cols-3 gap-1 rounded-xl border border-slate-200 bg-surface p-1 shadow-sm sm:flex sm:overflow-visible">
           {tabs.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`flex-1 rounded-lg px-3 py-2 text-[11px] font-bold uppercase tracking-wider transition-colors ${
+              className={`rounded-lg px-3 py-2 text-[11px] font-bold uppercase tracking-wider transition-colors sm:flex-1 ${
                 tab === t.id
                   ? "bg-accent text-bg shadow"
                   : "text-slate-500 hover:bg-slate-100"
